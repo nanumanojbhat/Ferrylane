@@ -207,12 +207,21 @@ public final class Server implements Closeable {
             bytes(out, "application/json", listJson().getBytes(StandardCharsets.UTF_8), head);
         } else if (get && path.startsWith("/f/")) {
             file(path.substring(3), query.contains("dl=1"), h.get("range"), head, out);
+        } else if (get && path.equals("/app.apk") && hub.room && hub.app != null) {
+            header(out, "200 OK", "Content-Type: application/vnd.android.package-archive",
+                    "Content-Length: " + hub.app.length(), "Content-Disposition: attachment; filename=\"Ferrylane.apk\"");
+            if (!head) java.nio.file.Files.copy(hub.app.toPath(), out);
         } else if (get && path.equals("/all.zip")) {
             zip(head, out);
         } else if (method.equals("POST") && !hub.allowReceive) {
             error(out, "403 Forbidden");
             out.flush();
             discard(in, length(h));
+        } else if (method.equals("POST") && path.equals("/heart") && hub.room) {
+            discard(in, length(h));
+            String id = query.startsWith("id=") ? query.substring(3) : "";
+            for (Item x : hub.items) if (String.valueOf(x.id).equals(id)) hub.hearts.merge(id, 1, Integer::sum);
+            bytes(out, "application/json", "{\"ok\":true}".getBytes(StandardCharsets.UTF_8), false);
         } else if (method.equals("POST") && path.equals("/up")) {
             upload(query, h, in, out);
         } else if (method.equals("POST") && path.equals("/text")) {
@@ -226,6 +235,8 @@ public final class Server implements Closeable {
         StringBuilder b = new StringBuilder("{\"device\":").append(json(hub.deviceName))
                 .append(",\"accent\":").append(json(hub.accent))
                 .append(",\"receive\":").append(hub.allowReceive)
+                .append(",\"room\":").append(hub.room)
+                .append(",\"app\":").append(hub.room && hub.app != null)
                 .append(",\"files\":[");
         List<Item> items = hub.snapshot();
         for (int i = 0; i < items.size(); i++) {
@@ -234,7 +245,8 @@ public final class Server implements Closeable {
             b.append("{\"id\":").append(it.id)
              .append(",\"name\":").append(json(it.path))
              .append(",\"size\":").append(it.size)
-             .append(",\"mime\":").append(json(it.mime)).append('}');
+             .append(",\"mime\":").append(json(it.mime))
+             .append(",\"hearts\":").append(hub.hearts.getOrDefault(String.valueOf(it.id), 0)).append('}');
         }
         b.append("],\"texts\":[");
         int n = 0;
@@ -288,6 +300,7 @@ public final class Server implements Closeable {
             }
         }
         boolean inline = !download && (it.mime.startsWith("video/") || it.mime.startsWith("audio/")
+                || it.mime.equals("text/vcard") || it.mime.equals("text/x-vcard") || it.mime.equals("text/calendar")
                 || (it.mime.startsWith("image/") && !it.mime.contains("svg")));
         String disposition = "Content-Disposition: " + (inline ? "inline" : "attachment")
                 + "; filename*=UTF-8''" + encode(it.name());
@@ -442,6 +455,10 @@ public final class Server implements Closeable {
         String saved = target.savedName();
         if (saved != null) name = saved;
         hub.inbox.add(name);
+        if (hub.room) {
+            Item shared = target.share();
+            if (shared != null) hub.items.add(shared);
+        }
         hub.arrivals.incrementAndGet();
         hub.record(false, name, length);
         bytes(out, "application/json", "{\"ok\":true}".getBytes(StandardCharsets.UTF_8), false);
@@ -462,7 +479,12 @@ public final class Server implements Closeable {
             if (n < 0) throw new IOException("cut off");
             body.write(buf, 0, n);
         }
-        hub.inTexts.add(new String(body.toByteArray(), StandardCharsets.UTF_8));
+        String message = new String(body.toByteArray(), StandardCharsets.UTF_8);
+        hub.inTexts.add(message);
+        if (hub.room) {
+            hub.outTexts.add(message);
+            while (hub.outTexts.size() > 50) hub.outTexts.remove(0);
+        }
         hub.record(false, "Text message", length);
         while (hub.inTexts.size() > 50) hub.inTexts.remove(0);
         hub.arrivals.incrementAndGet();

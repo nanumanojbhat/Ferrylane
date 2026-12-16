@@ -6,6 +6,7 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Environment;
 import android.provider.MediaStore;
+import io.ferrylane.core.Item;
 import io.ferrylane.core.Sink;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -55,6 +56,14 @@ final class DownloadsSink implements Sink {
             }
 
             @Override public String savedName() { return saved; }
+
+            @Override public Item share() {
+                try {
+                    return UriItem.of(resolver, uri, "");
+                } catch (RuntimeException unreadable) {
+                    return null;
+                }
+            }
 
             @Override public void abort() { resolver.delete(uri, null, null); }
         };

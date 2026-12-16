@@ -1,6 +1,14 @@
 # Changelog
 
-## 2.0
+## 2.1
+
+- Motion photos play on the iPhone, and the motion can be saved as a video
+- Contact and calendar files open with Add to Contacts and Add to Calendar
+- Photo viewer shows each picture's size in pixels
+- Room mode: everyone who scans the code can add and get files
+- In a room, Android guests can get the app straight from the host phone
+- Extras in a room: big screen, hearts, photo dare, sign the wall, collage, keepsake
+
 
 - Source code opened under the MIT licence
 - Steadier transfers: stuck connections, Wi-Fi changes, full storage and long file names

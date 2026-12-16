@@ -61,6 +61,19 @@ audio{display:block;width:100%;margin-bottom:12px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border:0;border-radius:13px;background:var(--tint);color:var(--ink);font:600 16px/1.2 -apple-system,system-ui,sans-serif;padding:11px 16px;text-decoration:none;cursor:pointer;text-align:center;transition:transform .12s,opacity .2s}
 .btn.main{background:var(--accent);color:var(--on)}
 .btn.wide{width:100%}
+#room .btn{margin:12px 0 6px}
+#room summary{margin-top:10px}
+.viewer .foot .acts{flex-wrap:wrap}
+.viewer .stage video{max-width:100%;max-height:100%}
+#room .tools{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.wallview,.signview{position:fixed;inset:0;z-index:40;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
+.wallview[hidden],.signview[hidden]{display:none}
+.wallview img{max-width:100%;max-height:100%;object-fit:contain;animation:drift 5s ease-out both}
+.wallview div{position:absolute;bottom:14px;color:#fff;background:#0009;border-radius:20px;padding:6px 14px;font-size:14px}
+@keyframes drift{from{opacity:0;transform:scale(.96)}12%{opacity:1}to{opacity:1;transform:scale(1.03)}}
+.signview canvas{background:#fff;border-radius:18px;width:min(100%,640px);touch-action:none}
+.signview .tools{display:flex;gap:10px}
+.signview .tools .btn:not(.main){background:#2a2a33;color:#fff}
 .btn:active,.round:active,.thumb:active,.drop:active{transform:scale(.97);opacity:.85}
 .btn:disabled{opacity:.6}
 .btn svg{width:19px;height:19px}
@@ -170,6 +183,9 @@ body.locked .toasts{bottom:calc(96px + env(safe-area-inset-bottom))}
 
 <div id="viewer" class="viewer" role="dialog" aria-modal="true" aria-label="Photo viewer" hidden></div>
 
+<div id="wallview" class="wallview" role="dialog" aria-modal="true" aria-label="Big screen" hidden><img alt=""><div></div></div>
+<div id="signview" class="signview" role="dialog" aria-modal="true" aria-label="Sign the wall" hidden><canvas width="800" height="600"></canvas><div class="tools"><button type="button" class="btn" id="signcancel">Cancel</button><button type="button" class="btn" id="signclear">Clear</button><button type="button" class="btn main" id="signsend">Add to the room</button></div></div>
+
 <div id="page">
 <header><div class="wrap">
   <div class="avatar" aria-hidden="true"><svg><use href="#i-phone"/></svg></div>
@@ -187,6 +203,7 @@ body.locked .toasts{bottom:calc(96px + env(safe-area-inset-bottom))}
   <div id="list">
     <div id="loading" aria-label="Loading"><div class="card skel"></div><div class="card skel"></div></div>
     <div id="state" class="state" hidden></div>
+    <div class="card" id="room" hidden><b>Room is open</b><div class="meta">What you add below is seen and saved by everyone here.</div><a class="btn wide" id="getapp" href="app.apk" download="Ferrylane.apk" hidden>Get Ferrylane for your Android</a><details id="extras"><summary>Extras</summary><div class="tools"><button type="button" class="btn" id="wall">Big screen</button><label class="btn" for="darepick" id="darebtn">Photo dare</label><button type="button" class="btn" id="sign">Sign the wall</button><button type="button" class="btn" id="collage">Make a collage</button></div><input class="sr" id="darepick" type="file" accept="image/*" capture="environment"><div class="meta" id="daretext" aria-live="polite"></div><button type="button" class="btn wide" id="keep">Save keepsake</button><div class="meta">One file with all the photos and messages. Opens any time, without internet.</div></details></div>
     <section id="s-text" hidden><h2>Messages <small></small></h2><div class="stack"></div></section>
     <section id="s-image" hidden><h2>Photos <small></small></h2><div class="grid"></div></section>
     <section id="s-video" hidden><h2>Videos <small></small></h2><div class="stack"></div></section>
@@ -198,7 +215,7 @@ body.locked .toasts{bottom:calc(96px + env(safe-area-inset-bottom))}
     <h2>Send back</h2>
     <div class="card" id="backcard">
       <input class="sr" id="pick" type="file" multiple>
-      <label class="drop" for="pick"><svg aria-hidden="true"><use href="#i-up"/></svg>Choose photos or files<span>They land in Downloads/Ferrylane on the phone</span></label>
+      <label class="drop" for="pick"><svg aria-hidden="true"><use href="#i-up"/></svg>Choose photos or files<span id="dropnote">They land in Downloads/Ferrylane on the phone</span></label>
       <div id="upmsg" role="status"></div>
       <div class="track" id="upall" role="progressbar" aria-label="All uploads" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
       <div class="meta" id="uphint" hidden>Keep this page open and the screen on until it finishes.</div>
@@ -230,7 +247,7 @@ const icon = id => {
 };
 const size = n => { if (n < 0) return 'Size unknown'; const u = ['B','KB','MB','GB','TB']; let i = 0; while (n >= 1024 && i < 4) { n /= 1024; i++; } return n.toFixed(i ? 1 : 0) + ' ' + u[i]; };
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
-const SHARE_LIMIT = 300 * 1024 * 1024;   // sharing loads the whole file into memory
+const SHARE_LIMIT = 300 * 1024 * 1024;
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -399,8 +416,11 @@ function downloadLink(r, primary) {
 }
 function actions(r) {
   const box = el('div', { className: 'acts' });
+  const ext = base(r.f.name).toLowerCase().split('.').pop();
+  const open = /^text\/(x-)?vcard$/.test(r.f.mime) && ext === 'vcf' ? 'Add to Contacts' : r.f.mime === 'text/calendar' && ext === 'ics' ? 'Add to Calendar' : '';
+  if (open) box.append(el('a', { className: 'btn main', href: r.url, textContent: open }));
   if (shareable(r)) box.append(saveButton(r, true));
-  box.append(downloadLink(r, !shareable(r)));
+  box.append(downloadLink(r, !shareable(r) && !open));
   return box;
 }
 
@@ -409,7 +429,7 @@ function makeCard(f) {
   const r = { f, group, ic, sig: [f.name, f.size, f.mime].join('\n'), url: 'f/' + encodeURIComponent(f.id) + '/' + encodeURIComponent(base(f.name)), share: 'idle', blob: null, saveButtons: [] };
   const name = clean(base(f.name));
   const folder = f.name.includes('/') ? clean(f.name.slice(0, f.name.lastIndexOf('/'))) : '';
-  const ext = (name.match(/.\.([a-z0-9]{1,5})$/i) || [])[1];   // stays visible when a long name is cut off
+  const ext = (name.match(/.\.([a-z0-9]{1,5})$/i) || [])[1];
   const title = el('div', { className: 'name', textContent: name, title: name, dir: 'auto' });
   const info = el('div', { className: 'info' }, title,
     el('div', { className: 'meta', textContent: (ext ? ext.toUpperCase() + ' · ' : '') + size(f.size) + (folder ? ' · ' + folder : '') }));
@@ -437,7 +457,7 @@ function makeCard(f) {
         r.broken = true;
         v.replaceWith(el('p', { className: 'meta', textContent: 'No preview here. Use Download.' }));
       };
-      later(v, r.url + '#t=0.001');   // makes iOS draw the first frame
+      later(v, r.url + '#t=0.001');
       card.append(v);
     }
     if (group === 'audio') {
@@ -486,7 +506,7 @@ function copy(text, button) {
   };
   const fallback = () => {
     const t = el('textarea', { value: text, readOnly: true, className: 'sr' });
-    t.style.cssText = 'position:fixed;top:0;left:0;margin:0;min-height:0';   // never scrolls the page
+    t.style.cssText = 'position:fixed;top:0;left:0;margin:0;min-height:0';
     document.body.append(t); t.focus({ preventScroll: true }); t.setSelectionRange(0, text.length);
     let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
     t.remove(); button.focus({ preventScroll: true }); done(ok);
@@ -500,13 +520,183 @@ function arrange(parent, nodes) {
   nodes.forEach((n, i) => { if (parent.children[i] !== n) parent.insertBefore(n, parent.children[i] || null); });
 }
 
-let allSig = '', loaded = false, seen = new Set();
+let allSig = '', loaded = false, seen = new Set(), room = {};
+
+const escapeHtml = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+async function photoData(f) {
+  const res = await fetch('f/' + encodeURIComponent(f.id) + '/' + encodeURIComponent(base(f.name)), { cache: 'no-store' });
+  if (!res.ok) throw new Error(res.status);
+  const src = URL.createObjectURL(await res.blob());
+  try {
+    const img = new Image(); img.src = src; await img.decode();
+    const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.naturalWidth * k) || 1; canvas.height = Math.round(img.naturalHeight * k) || 1;
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.82);
+  } finally { URL.revokeObjectURL(src); }
+}
+
+async function keepsake() {
+  const button = $('#keep'), label = button.textContent;
+  const photos = roomPhotos();
+  const texts = room.texts || [];
+  button.disabled = true;
+  let figures = '', missed = 0;
+  for (let i = 0; i < photos.length; i++) {
+    button.textContent = 'Adding photo ' + (i + 1) + ' of ' + photos.length;
+    try { figures += '<img alt="' + escapeHtml(base(photos[i].name)) + '" src="' + await photoData(photos[i]) + '">'; }
+    catch (e) { missed++; }
+  }
+  const day = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+  const html = '<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Keepsake ' + escapeHtml(day) + '</title>'
+    + '<style>body{margin:0;background:#101016;color:#f3f3f8;font:16px/1.6 system-ui,sans-serif;padding:24px 14px}header{text-align:center;margin-bottom:24px}h1{font-size:34px;margin:0}'
+    + 'main{max-width:1000px;margin:0 auto;columns:3 240px;column-gap:10px}img{width:100%;border-radius:14px;margin-bottom:10px;display:block;break-inside:avoid}'
+    + 'blockquote{max-width:620px;margin:12px auto;background:#1b1b24;border-radius:16px;padding:16px 20px;white-space:pre-wrap;overflow-wrap:anywhere}footer{text-align:center;color:#8b8b9a;font-size:13px;margin-top:30px}</style>'
+    + '<header><h1>Keepsake</h1><p>' + escapeHtml(day) + ' &middot; ' + plural(photos.length - missed, 'photo') + ' &middot; ' + plural(texts.length, 'message') + '</p></header>'
+    + texts.map(t => '<blockquote dir="auto">' + escapeHtml(t) + '</blockquote>').join('') + '<main>' + figures + '</main>'
+    + '<footer>Made with Ferrylane, without internet</footer>';
+  const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+  const a = document.createElement('a'); a.href = url; a.download = 'Keepsake.html';
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  button.disabled = false; button.textContent = label;
+  toast(missed ? 'Saved. ' + missed + ' photos could not be added' : 'Keepsake saved');
+}
+$('#keep').onclick = keepsake;
+
+const roomPhotos = () => (room.files || []).filter(f => String(f.mime).startsWith('image/')).sort((a, b) => (b.hearts || 0) - (a.hearts || 0));
+const fileUrl = f => 'f/' + encodeURIComponent(f.id) + '/' + encodeURIComponent(base(f.name));
+
+const loved = new Set();
+function paintHeart(r, on, count) {
+  if (!on) { if (r.heart) { r.heart.remove(); r.heart = null; } return; }
+  if (!r.heart) {
+    r.heart = el('button', { type: 'button', className: 'btn' });
+    r.heart.onclick = async () => {
+      if (loved.has(r.f.id)) return;
+      loved.add(r.f.id); chime('tap');
+      try {
+        const res = await fetch('heart?id=' + encodeURIComponent(r.f.id), { method: 'POST' });
+        if (!res.ok) throw new Error(res.status);
+        poll();
+      } catch (e) { loved.delete(r.f.id); toast('Could not send it. Try again.'); }
+    };
+    r.node.append(r.heart);
+  }
+  r.heart.textContent = (loved.has(r.f.id) ? '♥ ' : '♡ ') + count;
+  r.heart.setAttribute('aria-label', 'Love this photo, ' + plural(count, 'heart'));
+}
+
+let wallTimer = 0, wallAt = 0, wallSeen = new Set();
+function wallStep() {
+  const list = roomPhotos(), img = $('#wallview img');
+  if (!list.length) { img.removeAttribute('src'); $('#wallview div').textContent = 'Waiting for the first photo'; return; }
+  const fresh = list.find(f => !wallSeen.has(f.id));
+  const f = fresh || list[wallAt++ % list.length];
+  wallSeen.add(f.id);
+  img.style.animation = 'none'; void img.offsetWidth; img.style.animation = '';
+  img.src = fileUrl(f);
+  $('#wallview div').textContent = plural(list.length, 'photo') + (f.hearts ? ' · ♥ ' + f.hearts : '');
+}
+function openWall() {
+  const v = $('#wallview');
+  wallSeen = new Set(roomPhotos().map(f => f.id)); wallAt = 0;
+  v.hidden = false; document.body.classList.add('locked');
+  if (v.requestFullscreen) v.requestFullscreen().catch(() => {});
+  if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
+  wallStep(); wallTimer = setInterval(wallStep, 4500);
+  toast('Tap to close');
+}
+function closeWall() {
+  if ($('#wallview').hidden) return;
+  clearInterval(wallTimer); $('#wallview').hidden = true; document.body.classList.remove('locked');
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+$('#extras').ontoggle = () => { if (room.files) render(room); };
+$('#wall').onclick = openWall;
+$('#wallview').onclick = closeWall;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeWall(); $('#signview').hidden = true; } });
+
+const DARES = ['Someone laughing for real', 'The oldest and the youngest here', 'Hands doing something', 'A selfie with a stranger', 'The best plate of food',
+  'Something red', 'A quiet moment', 'Three people jumping', 'Your view right now', 'The person who organised this', 'Feet on the dance floor', 'A shadow or a reflection'];
+let dare = '';
+$('#darepick').addEventListener('click', e => {
+  if (dare) return;
+  e.preventDefault();
+  dare = DARES[Math.floor(Math.random() * DARES.length)];
+  $('#daretext').textContent = 'Your dare: ' + dare + '. Tap the button again to take it.';
+  $('#darebtn').textContent = 'Take the photo';
+});
+$('#darepick').onchange = e => {
+  const file = e.target.files[0];
+  if (file) {
+    const ext = (file.name.match(/\.[a-z0-9]{1,5}$/i) || ['.jpg'])[0];
+    addFiles([new File([file], 'Dare - ' + dare + ext, { type: file.type })]);
+    dare = ''; $('#daretext').textContent = 'Sent. Tap for another dare.'; $('#darebtn').textContent = 'Photo dare';
+  }
+  e.target.value = '';
+};
+
+const pad = $('#signview canvas'), ink = pad.getContext('2d');
+let drawing = false, signed = false;
+function clearPad() { ink.fillStyle = '#fff'; ink.fillRect(0, 0, pad.width, pad.height); signed = false; }
+function padPoint(e) { const b = pad.getBoundingClientRect(); return [(e.clientX - b.left) * pad.width / b.width, (e.clientY - b.top) * pad.height / b.height]; }
+pad.onpointerdown = e => { drawing = true; pad.setPointerCapture(e.pointerId); ink.beginPath(); ink.moveTo(...padPoint(e)); };
+pad.onpointermove = e => {
+  if (!drawing) return;
+  Object.assign(ink, { lineWidth: 7, lineCap: 'round', lineJoin: 'round', strokeStyle: accent });
+  ink.lineTo(...padPoint(e)); ink.stroke(); signed = true;
+};
+pad.onpointerup = pad.onpointercancel = () => { drawing = false; };
+const closePad = () => { $('#signview').hidden = true; document.body.classList.remove('locked'); };
+$('#sign').onclick = () => { clearPad(); $('#signview').hidden = false; document.body.classList.add('locked'); };
+$('#signcancel').onclick = closePad;
+$('#signclear').onclick = clearPad;
+$('#signsend').onclick = () => {
+  if (!signed) { toast('Write or draw something first'); return; }
+  pad.toBlob(blob => { addFiles([new File([blob], 'Signature.png', { type: 'image/png' })]); closePad(); }, 'image/png');
+};
+
+async function collage() {
+  const list = roomPhotos().slice(0, 30);
+  if (list.length < 2) { toast('Add at least two photos first'); return; }
+  const button = $('#collage'); button.disabled = true;
+  const images = [];
+  for (let i = 0; i < list.length; i++) {
+    button.textContent = (i + 1) + ' of ' + list.length;
+    try { const img = new Image(); img.src = await photoData(list[i]); await img.decode(); images.push(img); } catch (e) {}
+  }
+  button.disabled = false; button.textContent = 'Make a collage';
+  if (!images.length) { toast('No photos could be read'); return; }
+  const W = 1600, H = 2000, gap = 12, cols = Math.max(1, Math.round(Math.sqrt(images.length * W / H))), rows = Math.ceil(images.length / cols);
+  const canvas = el('canvas', { width: W, height: H }), g = canvas.getContext('2d');
+  g.fillStyle = '#101016'; g.fillRect(0, 0, W, H);
+  const h = (H - gap * (rows + 1)) / rows;
+  images.forEach((img, i) => {
+    const row = Math.floor(i / cols), inRow = row === rows - 1 ? images.length - row * cols : cols;
+    const w = (W - gap * (inRow + 1)) / inRow, x = gap + (i - row * cols) * (w + gap), y = gap + row * (h + gap);
+    const k = Math.max(w / img.naturalWidth, h / img.naturalHeight), sw = w / k, sh = h / k;
+    g.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, x, y, w, h);
+  });
+  canvas.toBlob(blob => {
+    const url = URL.createObjectURL(blob), a = el('a', { href: url, download: 'Collage.jpg' });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    chime('done'); toast('Collage saved');
+  }, 'image/jpeg', 0.9);
+}
+$('#collage').onclick = collage;
 function render(d) {
   const device = String(d.device || 'Android phone');
   $('#device').textContent = device;
   document.title = device + ' · Ferrylane';
   if (/^#[0-9a-f]{6}$/i.test(d.accent) && d.accent !== accent) { accent = d.accent; paint(); }
   $('#back').hidden = !d.receive;
+  $('#room').hidden = !d.room;
+  $('#getapp').hidden = !(d.app && /Android/.test(navigator.userAgent));
+  room = d;
+  if (!d.room) closeWall();
+  $('#dropnote').textContent = d.room ? 'Everyone in this room will see them' : 'They land in Downloads/Ferrylane on the phone';
 
   const files = d.files || [], texts = d.texts || [];
   const ids = new Set(files.map(f => f.id));
@@ -532,6 +722,7 @@ function render(d) {
   for (const g in groups) fill(g, groups[g].map(r => r.node));
   $('#s-image .grid').classList.toggle('one', groups.image.length === 1);
   photos = groups.image;
+  for (const f of files) { const r = cards.get(f.id); if (r && r.group === 'image') paintHeart(r, d.room && $('#extras').open, f.hearts || 0); }
 
   const sig = files.map(f => f.id + ':' + f.size).join();
   if (sig !== allSig) {
@@ -548,7 +739,7 @@ function render(d) {
 
   const now = new Set([...ids].map(i => 'f' + i).concat([...textSet].map(t => 't' + t)));
   const fresh = [...now].filter(k => !seen.has(k)).length;
-  if (loaded && fresh) { chime('arrive'); toast(fresh === 1 ? 'New item from the phone' : fresh + ' new items from the phone'); }
+  if (loaded && fresh) { chime('arrive'); toast(d.room ? (fresh === 1 ? 'New in the room' : fresh + ' new in the room') : fresh === 1 ? 'New item from the phone' : fresh + ' new items from the phone'); }
   seen = now; loaded = true;
   if (current) { if (!photos.includes(current)) closeViewer(); else paintViewer(false); }
 }
@@ -577,7 +768,7 @@ let current = null, returnTo = null;
 function openViewer(r) {
   if (r.broken) { toast('No preview here. Use Download.'); return; }
   returnTo = document.activeElement; current = r;
-  history.pushState({ viewer: true }, '');   // the Back gesture closes the photo, not the page
+  history.pushState({ viewer: true }, '');
   const v = $('#viewer');
   const nav = (ic, name, step) => { const b = el('button', { type: 'button', className: 'round' }, icon(ic)); b.setAttribute('aria-label', name); b.onclick = () => step ? move(step) : closeViewer(); return b; };
   v.replaceChildren(
@@ -595,17 +786,49 @@ function paintViewer(changed) {
   const v = $('#viewer'), i = photos.indexOf(current);
   const [prev, next] = v.querySelectorAll('.foot .round');
   prev.disabled = i <= 0; next.disabled = i >= photos.length - 1;
-  v.querySelector('.meta').textContent = (i + 1) + ' of ' + photos.length + ' · ' + size(current.f.size);
+  const shown = current;
+  const describe = () => { v.querySelector('.meta').textContent = (i + 1) + ' of ' + photos.length + ' · ' + size(shown.f.size) + (shown.dims ? ' · ' + shown.dims : ''); };
+  describe();
   if (!changed) return;
   v.querySelector('.name').textContent = clean(base(current.f.name));
   const wait = el('p', { textContent: 'Loading…' });
   const full = el('img', { src: current.url, alt: clean(base(current.f.name)) });
-  full.onload = () => wait.remove();
+  full.onload = () => { wait.remove(); shown.dims = full.naturalWidth + '\u00d7' + full.naturalHeight; if (current === shown) describe(); };
   full.onerror = () => { full.remove(); wait.textContent = 'Could not show this photo. Try Download.'; };
   v.querySelector('.stage').replaceChildren(wait, full);
   v.querySelector('.acts').replaceChildren(...actions(current).children);
   paintSave(current);
+  offerMotion(current);
   if (!v.contains(document.activeElement)) v.querySelector('button').focus();
+}
+function motionStart(b) {
+  for (let i = 1000; i < b.length - 8; i++) {
+    if (b[i] !== 0x66 || b[i + 1] !== 0x74 || b[i + 2] !== 0x79 || b[i + 3] !== 0x70) continue;
+    const box = ((b[i - 4] << 24) | (b[i - 3] << 16) | (b[i - 2] << 8) | b[i - 1]) >>> 0;
+    if (box >= 16 && box <= 64 && i - 4 + box < b.length) return i - 4;
+  }
+  return -1;
+}
+let clipUrl = '';
+async function offerMotion(r) {
+  if (clipUrl) { URL.revokeObjectURL(clipUrl); clipUrl = ''; }
+  if (r.still || r.f.mime !== 'image/jpeg' || r.f.size > 40 * 1024 * 1024) return;
+  try {
+    const res = await fetch(r.url); if (!res.ok) return;
+    const bytes = new Uint8Array(await res.arrayBuffer()), at = motionStart(bytes);
+    if (at < 0) { r.still = true; return; }
+    if (current !== r) return;
+    const url = clipUrl = URL.createObjectURL(new Blob([bytes.subarray(at)], { type: 'video/mp4' }));
+    const play = el('button', { type: 'button', className: 'btn', textContent: 'Play motion' });
+    play.onclick = () => {
+      const clip = el('video', { src: url, autoplay: true, loop: true, controls: true, playsInline: true });
+      clip.setAttribute('playsinline', '');
+      $('#viewer .stage').replaceChildren(clip);
+    };
+    const name = base(r.f.name).replace(/\.[^.]+$/, '') + ' motion.mp4';
+    const keepClip = el('a', { className: 'btn', href: url, download: clean(name), textContent: 'Save motion' });
+    $('#viewer .foot .acts').append(play, keepClip);
+  } catch (e) {}
 }
 function move(step) {
   const next = photos[photos.indexOf(current) + step];
@@ -630,7 +853,7 @@ let swipe = null;
 $('#viewer').addEventListener('touchstart', e => { swipe = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
 $('#viewer').addEventListener('touchend', e => {
   if (!swipe || !current) return;
-  if (window.visualViewport && visualViewport.scale > 1.05) return;   // panning a zoomed photo
+  if (window.visualViewport && visualViewport.scale > 1.05) return;
   const dx = e.changedTouches[0].clientX - swipe[0], dy = e.changedTouches[0].clientY - swipe[1];
   swipe = null;
   if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) move(dx < 0 ? 1 : -1);
@@ -690,13 +913,13 @@ document.addEventListener('click', e => {
 }, true);
 
 const queue = [];
-let active = null, batch = [], wake = null, hold = false;   // hold: paused until the phone answers again
+let active = null, batch = [], wake = null, hold = false;
 
 function keepAwake() {
   if (!active || wake || document.hidden || !navigator.wakeLock) return;
   navigator.wakeLock.request('screen').then(w => {
     if (!active || wake) { w.release().catch(() => {}); return; }
-    wake = w; w.addEventListener('release', () => { if (wake === w) wake = null; });   // iOS drops it in the background
+    wake = w; w.addEventListener('release', () => { if (wake === w) wake = null; });
   }, () => {});
 }
 function letSleep() { if (wake) { wake.release().catch(() => {}); wake = null; } }
@@ -737,7 +960,7 @@ function retry(list) {
 }
 function resume() {
   hold = false;
-  if ($('#back').hidden) { refuse(); summary(); return; }   // receiving was switched off
+  if ($('#back').hidden) { refuse(); summary(); return; }
   for (const u of queue) if (u.state === 'bad' && u.auto) { u.auto = false; if (!batch.includes(u)) batch.push(u); waiting(u); }
   summary(); pump();
 }

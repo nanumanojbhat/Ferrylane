@@ -9,6 +9,7 @@ public interface Sink {
         void commit() throws IOException;
         void abort();
         default String savedName() { return null; }
+        default Item share() { return null; }
     }
 
     Target create(String safeName, String mime) throws IOException;

@@ -76,6 +76,7 @@ public class MainActivity extends Activity {
     private ImageView qrView;
     private LinearLayout keepBox;
     private Switch keepSwitch;
+    private Switch roomSwitch;
     private String shownQr = "-", shownFiles = "-", shownInbox = "-", shownMode = "-";
     private String pendingMode;
     private long lastSent, lastReceived, lastTick;
@@ -267,6 +268,24 @@ public class MainActivity extends Activity {
         keepBox.addView(ui.text("Bookmark the page on your laptop and skip the code. "
                 + "Use only with devices you trust.", 12, ui.dim, false));
         session.addView(keepBox, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout roomBox = ui.column();
+        roomBox.setPadding(ui.dp(4), ui.dp(12), ui.dp(4), 0);
+        roomSwitch = new Switch(this);
+        roomSwitch.setText("Room: share with everyone");
+        roomSwitch.setTextSize(15);
+        roomSwitch.setTextColor(ui.fg);
+        roomSwitch.setThumbTintList(keepSwitch.getThumbTintList());
+        roomSwitch.setTrackTintList(keepSwitch.getTrackTintList());
+        roomSwitch.setChecked(TransferService.HUB.room);
+        roomSwitch.setOnClickListener(v -> {
+            TransferService.HUB.room = roomSwitch.isChecked();
+            TransferService.HUB.allowReceive = roomSwitch.isChecked() || prefs.receive();
+            feedback.play(Feedback.Cue.TAP);
+        });
+        roomBox.addView(roomSwitch, new LinearLayout.LayoutParams(-1, -2));
+        roomBox.addView(ui.text("For weddings, classes and meetings. Everyone who scans can add photos and files, "
+                + "and everyone can see and save them. No internet needed.", 12, ui.dim, false));
+        session.addView(roomBox, new LinearLayout.LayoutParams(-1, -2));
 
 
         View[] add = {
@@ -371,6 +390,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         if (keepSwitch != null) keepSwitch.setChecked(prefs.keepLink());
+        if (roomSwitch != null) roomSwitch.setChecked(TransferService.HUB.room);
         super.onResume();
         if (!look.equals(look())) { recreate(); return; }
         main.post(refresh);

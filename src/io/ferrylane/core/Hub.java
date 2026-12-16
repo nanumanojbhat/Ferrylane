@@ -19,6 +19,9 @@ public final class Hub {
     public volatile String deviceName = "Android";
     public volatile String accent = "#5B5BD6";
     public volatile boolean allowReceive = true;
+    public final java.util.concurrent.ConcurrentHashMap<String, Integer> hearts = new java.util.concurrent.ConcurrentHashMap<>();
+    public volatile java.io.File app;
+    public volatile boolean room;
     public volatile long lastAction;
     public volatile long lastSeen;
     public final AtomicInteger delivered = new AtomicInteger();

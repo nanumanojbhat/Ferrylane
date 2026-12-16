@@ -32,6 +32,9 @@ Send photos, videos and files from an Android phone to an iPhone or computer ove
 | **No app on the other side** | The iPhone camera and browser are enough |
 | **Big files** | Streamed, and interrupted downloads can resume |
 | **Both directions** | Receive files and text back into Downloads/Ferrylane |
+| **Motion photos** | Play the motion on the iPhone and save it as a video |
+| **Contacts and events** | Contact and calendar files open straight into the iPhone |
+| **Room mode** | Everyone who scans can add and get files |
 | **Private** | No account, no ads, no tracking |
 
 ## How it works

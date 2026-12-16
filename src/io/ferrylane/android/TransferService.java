@@ -79,6 +79,7 @@ public class TransferService extends Service {
         HUB.deviceName = prefs.name();
         HUB.accent = String.format("#%06X", prefs.accent() & 0xFFFFFF);
         HUB.allowReceive = prefs.receive();
+        HUB.app = new java.io.File(getApplicationInfo().sourceDir);
         idleMs = prefs.idleMinutes() * 60_000L;
         activity = System.currentTimeMillis();
         mode = action;
@@ -277,6 +278,8 @@ public class TransferService extends Service {
         url = null;
         wifiQr = null;
         mode = null;
+        HUB.room = false;
+        HUB.hearts.clear();
         status = message;
     }
 
