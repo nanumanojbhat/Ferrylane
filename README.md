@@ -1,11 +1,13 @@
 <p align="center"><img src="img/card.png" alt="Ferrylane: Android to iPhone. Just scan and save." width="100%"></p>
 
 <p align="center">
-<a href="https://nanumanojbhat.github.io/Ferrylane/Ferrylane.apk"><img alt="Download the APK" src="https://img.shields.io/badge/Download-APK-5b5bd6?style=for-the-badge&logo=android&logoColor=white"></a>
+<a href="https://github.com/nanumanojbhat/Ferrylane/releases/latest/download/Ferrylane.apk"><img alt="Download the APK" src="https://img.shields.io/badge/Download-APK-5b5bd6?style=for-the-badge&logo=android&logoColor=white"></a>
 <a href="https://nanumanojbhat.github.io/Ferrylane/"><img alt="Website" src="https://img.shields.io/badge/Visit-website-8f5bd6?style=for-the-badge&logo=githubpages&logoColor=white"></a>
 </p>
 
 <p align="center">
+<a href="https://github.com/nanumanojbhat/Ferrylane/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/nanumanojbhat/Ferrylane/total?label=downloads&color=34a853"></a>
+<a href="https://github.com/nanumanojbhat/Ferrylane/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/nanumanojbhat/Ferrylane?color=5b5bd6"></a>
 <a href="https://github.com/nanumanojbhat/Ferrylane/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/nanumanojbhat/Ferrylane?color=f5b400"></a>
 <a href="https://github.com/nanumanojbhat/Ferrylane/forks"><img alt="Forks" src="https://img.shields.io/github/forks/nanumanojbhat/Ferrylane"></a>
 <a href="https://github.com/nanumanojbhat/Ferrylane/issues"><img alt="Open issues" src="https://img.shields.io/github/issues/nanumanojbhat/Ferrylane"></a>
