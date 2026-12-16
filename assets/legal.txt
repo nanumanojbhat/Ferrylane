@@ -1,0 +1,24 @@
+## Terms
+Ferrylane is free to download and use. Copyright 2026 Manoj Bhat.
+It is provided as is, without warranty of any kind. You use it at your own risk and, to the extent the law allows, the author is not liable for loss or damage.
+
+## Privacy
+The author does not collect, receive or store your files or personal data.
+Files move directly between your devices. History and settings stay on your phone.
+The app contacts GitHub only to check for updates. The download page is hosted by GitHub, which may log your IP address under its own privacy policy.
+
+## Lawful use in India
+Use Ferrylane only for lawful purposes, including under the Information Technology Act, 2000, the Copyright Act, 1957 and the Digital Personal Data Protection Act, 2023.
+Do not send copyrighted material or other people's personal data unless you have the right to.
+These terms are governed by the laws of India.
+
+## Trademarks
+Android is a trademark of Google LLC. iPhone and Safari are trademarks of Apple Inc. Wi-Fi is a trademark of the Wi-Fi Alliance. QR Code is a registered trademark of DENSO WAVE INCORPORATED.
+Ferrylane is not affiliated with or endorsed by any of them.
+
+## Open source
+Ferrylane's own source code is open under the MIT licence: github.com/nanumanojbhat/Ferrylane
+ZXing core 3.5.4, for QR codes (github.com/zxing/zxing), under the Apache License 2.0.
+
+## Problems or requests
+github.com/nanumanojbhat/Ferrylane/issues

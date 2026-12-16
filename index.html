@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ferrylane: send files from Android to iPhone</title>
+<meta name="description" content="Send photos, videos and files from an Android phone to an iPhone or computer over Wi-Fi. Nothing to install on the other side.">
+<meta property="og:title" content="Ferrylane">
+<meta property="og:description" content="Android to iPhone file transfer. No app needed on the iPhone.">
+<meta property="og:image" content="https://nanumanojbhat.github.io/Ferrylane/img/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://nanumanojbhat.github.io/Ferrylane/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f5fa">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d0d12">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#f5f5fa;--card:#fff;--fg:#121218;--dim:#5d5d6b;--line:#e4e4ee;--accent:#5b5bd6;--accent2:#8f5bd6;--glow:rgba(91,91,214,.22)}
+@media (prefers-color-scheme:dark){:root{--bg:#0d0d12;--card:#17171e;--fg:#f3f3f8;--dim:#a3a3b2;--line:#262630;--glow:rgba(120,110,240,.28)}}
+:root[data-theme=light]{--bg:#f5f5fa;--card:#fff;--fg:#121218;--dim:#5d5d6b;--line:#e4e4ee;--glow:rgba(91,91,214,.22)}
+:root[data-theme=dark]{--bg:#0d0d12;--card:#17171e;--fg:#f3f3f8;--dim:#a3a3b2;--line:#262630;--glow:rgba(120,110,240,.28)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--fg);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+.wrap{max-width:1040px;margin:0 auto;padding:0 22px}
+nav{display:flex;align-items:center;gap:10px;padding:20px 0;font-weight:700}
+nav svg{width:34px;height:34px}
+nav a+a{margin-left:18px!important}
+nav a{margin-left:auto;color:var(--accent);text-decoration:none;font-size:15px}
+header{position:relative;text-align:center;padding:36px 0 8px}
+header:before{content:"";position:absolute;left:50%;top:-140px;width:min(720px,100%);height:560px;transform:translateX(-50%);background:radial-gradient(closest-side,var(--glow),transparent);z-index:-1}
+h1{font-size:clamp(38px,8vw,68px);line-height:1.05;letter-spacing:-.03em}
+h1 span{background:linear-gradient(100deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--dim);font-size:clamp(17px,2.4vw,21px);max-width:620px;margin:18px auto 0}
+.get{display:inline-flex;align-items:center;gap:10px;margin-top:30px;background:linear-gradient(120deg,var(--accent),var(--accent2));color:#fff;text-decoration:none;font-weight:700;font-size:19px;padding:18px 38px;border-radius:100px;box-shadow:0 14px 34px var(--glow);transition:transform .15s}
+.get:hover{transform:translateY(-2px)}
+.get:active{transform:scale(.98)}
+.get svg{width:22px;height:22px}
+.meta{color:var(--dim);font-size:14px;margin-top:14px}
+.note{display:none;max-width:520px;margin:16px auto 0;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-size:15px}
+.shots{display:flex;justify-content:center;align-items:center;margin:54px 0 20px}
+.phone{width:min(31%,270px);background:#000;padding:7px;border-radius:36px;box-shadow:0 30px 60px rgba(0,0,0,.28)}
+.phone img{display:block;width:100%;height:auto;border-radius:30px}
+.phone.side{transform:scale(.9);opacity:.96}
+.phone.mid{width:min(36%,300px);z-index:2;margin:0 -10px}
+h2{font-size:clamp(26px,4.5vw,38px);letter-spacing:-.02em;text-align:center;margin:76px 0 28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px}
+.card h3{font-size:18px;margin-bottom:6px}
+.card p{color:var(--dim);font-size:16px}
+.num{display:inline-flex;width:36px;height:36px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;align-items:center;justify-content:center;margin-bottom:14px}
+details{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:0 20px;margin-bottom:10px}
+summary{cursor:pointer;padding:17px 0;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";color:var(--accent);font-size:22px;line-height:1}
+details[open] summary:after{content:"\2212"}
+details p{color:var(--dim);padding-bottom:18px}
+.narrow{max-width:720px;margin:0 auto}
+.end{text-align:center;margin-top:80px}
+.qr{display:none;width:150px;margin:28px auto 0;background:#fff;padding:14px;border-radius:18px}
+.qr svg{display:block;width:100%}
+.qrtext{display:none;color:var(--dim);font-size:14px;margin-top:8px}
+@media (min-width:820px){.qr,.qrtext{display:block}}
+code{font:13px/1.5 ui-monospace,Consolas,monospace;word-break:break-all}
+footer{text-align:center;color:var(--dim);font-size:14px;padding:56px 0 40px}
+footer a{color:var(--accent)}
+a:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+@media (max-width:560px){.shots{margin-top:40px}.phone{padding:4px;border-radius:22px;width:34%}.phone img{border-radius:18px}.phone.mid{width:44%;margin:0 -14px}}
+.bar{position:sticky;top:0;z-index:9;background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid transparent}
+.bar.on{border-color:var(--line)}
+.bar nav{padding:12px 0}
+.links{margin-left:auto;display:flex;align-items:center;gap:18px}
+.links a{margin:0!important}
+.links a.hide{display:inline}
+.theme{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:18px}
+.pill{display:inline-block;border:1px solid var(--line);background:var(--card);border-radius:100px;padding:6px 16px;font-size:14px;font-weight:600;margin-bottom:22px;color:var(--dim)}
+.ghost{display:inline-block;margin:30px 0 0 10px;padding:17px 28px;border:1px solid var(--line);border-radius:100px;background:var(--card);color:var(--fg);font:700 17px/1.4 inherit;font-family:inherit;cursor:pointer;text-decoration:none;vertical-align:bottom}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:40px;text-align:center}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 8px}
+.stats b{display:block;font-size:clamp(22px,4vw,32px);letter-spacing:-.02em}
+.stats span{color:var(--dim);font-size:13px}
+.demo{display:flex;align-items:center;justify-content:center;gap:14px;max-width:720px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:28px;padding:36px 20px}
+.dev{flex:0 0 auto;width:86px;height:150px;border:3px solid var(--fg);border-radius:20px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;text-align:center}
+.wire{flex:1;position:relative;height:60px;max-width:360px}
+.wire:before{content:"";position:absolute;left:0;right:0;top:29px;border-top:2px dashed var(--line)}
+.wire i{position:absolute;top:12px;left:0;width:36px;height:36px;border-radius:10px;background:linear-gradient(120deg,var(--accent),var(--accent2));color:#fff;font:700 9px/36px system-ui;font-style:normal;text-align:center;opacity:0;animation:fly 3.6s linear infinite}
+.wire i:nth-child(2){animation-delay:1.2s}
+.wire i:nth-child(3){animation-delay:2.4s}
+@keyframes fly{0%{left:0;opacity:0;transform:scale(.6)}15%,85%{opacity:1;transform:scale(1)}100%{left:calc(100% - 36px);opacity:0;transform:scale(.6)}}
+.cap{text-align:center;color:var(--dim);font-size:15px;margin-top:14px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:22px;background:var(--card)}
+table{width:100%;border-collapse:collapse;min-width:520px;font-size:15px}
+th,td{padding:14px 16px;text-align:center;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+tr:last-child td{border-bottom:0}
+th:nth-child(2),td:nth-child(2){color:var(--accent);font-weight:700}
+.card{transition:transform .2s,border-color .2s}
+.grid .card:hover{transform:translateY(-4px);border-color:var(--accent)}
+.shots .phone{transition:transform .5s}
+.shots:hover .phone.side:first-child{transform:scale(.9) rotate(-4deg) translateX(-10px)}
+.shots:hover .phone.side:last-child{transform:scale(.9) rotate(4deg) translateX(10px)}
+.js .reveal{opacity:0;transform:translateY(24px);transition:opacity .6s,transform .6s}
+.js .reveal.in{opacity:1;transform:none}
+.copy{margin-left:8px;border:1px solid var(--line);background:var(--bg);color:var(--accent);border-radius:8px;padding:4px 12px;cursor:pointer;font:600 13px system-ui}
+.dock{display:none;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:8;justify-content:center}
+.dock .get{margin:0;width:100%;justify-content:center;padding:15px}
+.dock.on{display:flex}
+@media (max-width:560px){table{min-width:0;font-size:13px}th,td{padding:10px 8px}.links a.hide{display:none}.stats{grid-template-columns:repeat(2,1fr)}.dev{width:64px;height:112px;font-size:11px}.demo{padding:26px 14px;gap:8px}.ghost{margin-left:0;margin-top:12px}footer{padding-bottom:100px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}.wire i:nth-child(1){opacity:1;left:40%}}
+</style>
+</head>
+<body>
+<div class="bar"><div class="wrap"><nav><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8f8ff0"/><stop offset="1" stop-color="#4a4ac4"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#g)"/><path fill="#fff" d="M32 14 47 31h-9v17H26V31h-9z"/></svg> Ferrylane <span class="links"><a class="hide" href="#how">How it works</a><a class="hide" href="#compare">Compare</a><a href="#help">Help</a><a href="https://github.com/nanumanojbhat/Ferrylane">Source</a><button class="theme" type="button" aria-label="Switch light or dark">&#9680;</button></span></nav></div></div>
+<div class="wrap">
+<header>
+<span class="pill">Version 2.0 &middot; Open source</span>
+<h1>Android to iPhone.<br><span>Just scan and save.</span></h1>
+<p class="lead">Send photos, videos and files from your Android phone to any iPhone or computer. Nothing to install on the other side.</p>
+<a class="get" href="Ferrylane.apk" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>Download for Android</a>
+<button class="ghost" type="button" id="share">Share</button>
+<p class="meta">Version <span class="v">2.0</span> &middot; 329 KB &middot; Android 15 or newer &middot; Free, no ads, no account<span id="count"></span></p>
+<p class="note" id="note"></p>
+<div class="qr" role="img" aria-label="QR code for this page"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29" class="segno"><path class="qrline" stroke="#14141a" d="M0 0.5h7m4 0h3m1 0h1m2 0h2m2 0h7m-29 1h1m5 0h1m1 0h1m1 0h1m1 0h2m1 0h1m2 0h2m2 0h1m5 0h1m-29 1h1m1 0h3m1 0h1m2 0h2m4 0h2m2 0h1m2 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m2 0h3m2 0h3m1 0h1m3 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m1 0h8m1 0h4m1 0h1m1 0h3m1 0h1m-29 1h1m5 0h1m2 0h7m1 0h1m1 0h1m2 0h1m5 0h1m-29 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-20 1h5m3 0h4m-21 1h1m1 0h1m1 0h1m1 0h1m2 0h1m3 0h1m3 0h1m6 0h1m2 0h1m-21 1h1m1 0h1m2 0h2m2 0h3m1 0h3m2 0h1m2 0h1m-29 1h4m2 0h2m1 0h2m3 0h1m6 0h1m1 0h2m1 0h3m-29 1h1m1 0h1m1 0h2m1 0h2m2 0h1m1 0h5m1 0h1m7 0h1m-26 1h2m1 0h3m5 0h1m2 0h2m2 0h4m1 0h1m1 0h2m-28 1h4m3 0h2m2 0h1m3 0h1m3 0h3m2 0h1m2 0h1m-29 1h2m3 0h2m1 0h1m1 0h4m2 0h1m1 0h1m1 0h1m1 0h1m2 0h1m1 0h2m-27 1h2m6 0h4m2 0h2m1 0h1m4 0h2m1 0h1m-27 1h4m1 0h3m1 0h1m1 0h2m2 0h2m1 0h4m2 0h1m1 0h2m-28 1h2m4 0h3m1 0h1m1 0h1m1 0h4m1 0h3m2 0h2m1 0h1m-29 1h1m1 0h2m1 0h4m2 0h2m7 0h2m1 0h2m2 0h2m-28 1h1m2 0h2m1 0h2m4 0h2m1 0h3m2 0h3m1 0h1m1 0h1m-28 1h1m2 0h5m2 0h1m2 0h5m2 0h5m-17 1h1m2 0h1m5 0h1m1 0h2m3 0h1m1 0h3m-29 1h7m2 0h2m2 0h1m3 0h4m1 0h1m1 0h2m1 0h2m-29 1h1m5 0h1m2 0h1m1 0h1m1 0h2m1 0h2m2 0h1m3 0h2m1 0h2m-29 1h1m1 0h3m1 0h1m1 0h1m3 0h1m1 0h5m1 0h5m-25 1h1m1 0h3m1 0h1m3 0h2m1 0h1m2 0h1m2 0h2m2 0h2m1 0h3m-29 1h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h2m2 0h1m5 0h3m2 0h1m-29 1h1m5 0h1m7 0h2m1 0h1m1 0h2m1 0h3m2 0h1m-28 1h7m1 0h5m1 0h4m1 0h3m1 0h1m3 0h2"/></svg></div>
+<p class="qrtext">Scan with your Android phone to download</p>
+</header>
+<div class="stats reveal"><div><b>0</b><span>apps needed on the iPhone</span></div><div><b>0</b><span>cloud uploads</span></div><div><b>329 KB</b><span>whole app</span></div><div><b>&#8377;0</b><span>free, no ads</span></div></div>
+<div class="shots">
+<div class="phone side"><img src="img/home.webp" width="540" height="1171" alt="Selected files with size and type breakdown"></div>
+<div class="phone mid"><img src="img/sent.webp" width="540" height="1171" alt="All files delivered, with the scan code"></div>
+<div class="phone side"><img src="img/files.webp" width="540" height="1171" alt="Gallery of every selected file"></div>
+</div>
+<h2 id="how">How it works</h2>
+<div class="demo reveal" role="img" aria-label="Files moving from an Android phone to an iPhone over your own network"><div class="dev">Android</div><div class="wire"><i>JPG</i><i>MP4</i><i>PDF</i></div><div class="dev">iPhone</div></div>
+<p class="cap">Straight across your own Wi-Fi or hotspot. No server in between.</p>
+<h2>Three steps</h2>
+<div class="grid">
+<div class="card"><span class="num">1</span><h3>Pick</h3><p>Add photos, files, folders or text. Or share to Ferrylane from any app.</p></div>
+<div class="card"><span class="num">2</span><h3>Scan</h3><p>Tap Send and point the iPhone camera at the code. On a computer, type the link.</p></div>
+<div class="card"><span class="num">3</span><h3>Save</h3><p>Download one file or everything as a zip. The other side can send files back.</p></div>
+</div>
+<h2>Built for real use</h2>
+<div class="grid">
+<div class="card"><h3>No internet needed</h3><p>Files travel directly over your Wi-Fi or the phone's hotspot. They are never uploaded anywhere.</p></div>
+<div class="card"><h3>Big files</h3><p>Videos of several GB are streamed, and an interrupted download can resume.</p></div>
+<div class="card"><h3>See what is happening</h3><p>Progress on every file, a tick when it is delivered, and time left.</p></div>
+<div class="card"><h3>Both directions</h3><p>Receive photos, files and text from the other device into Downloads/Ferrylane.</p></div>
+<div class="card"><h3>History and saved link</h3><p>See what you sent and received. Keep the same link so a laptop bookmark opens it again.</p></div>
+<div class="card"><h3>Stays current</h3><p>The app tells you when a new version is out. Your settings stay.</p></div>
+</div>
+<h2 id="compare">Ways to send a file</h2>
+<div class="scroll reveal"><table>
+<tr><th>&nbsp;</th><th>Ferrylane</th><th>Chat apps</th><th>Cloud drive</th></tr>
+<tr><td>Works without internet</td><td>Yes</td><td>No</td><td>No</td></tr>
+<tr><td>Original quality</td><td>Yes</td><td>Depends on how you send</td><td>Yes</td></tr>
+<tr><td>Account on the other side</td><td>Not needed</td><td>Needed</td><td>Usually not for a link</td></tr>
+<tr><td>Copy stays on a company server</td><td>No</td><td>Can</td><td>Yes</td></tr>
+<tr><td>Works when far apart</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+</table></div>
+<h2 id="help">Help</h2>
+<div class="narrow">
+<details><summary>How do I install it?</summary><p>Open the downloaded file. If Android asks, allow installs from your browser, then tap Install. Play Protect may ask you to confirm, because the app is not from the Play Store.</p></details>
+<details><summary>The page does not open on the other device</summary><p>Both devices must be on the same network. Some office and public Wi-Fi block devices from talking to each other. Tap Stop sharing, then use the hotspot button. Turning off a VPN also helps.</p></details>
+<details><summary>How do I save photos on an iPhone?</summary><p>Press and hold a photo, then choose Save to Photos. For a video, download it, open it in Files, tap share and choose Save Video.</p></details>
+<details><summary>Is the transfer private?</summary><p>Only someone with your code or link can open the page. The connection is not encrypted unless you turn on HTTPS in Settings, so avoid sensitive files on networks you do not trust. The app goes online only to check for a newer version.</p></details>
+<details><summary>How do I update?</summary><p>Accept the update prompt, or open Settings and tap Check for updates. Install the new file over the old one.</p></details>
+<details><summary>How can I check the file is genuine?</summary><p>SHA-256 of version <span class="v">2.0</span>:<br><code id="sha">339a94681a03815e348236b3d50e4ad487947b840e52f87ddd10674d9d8782a7</code><button class="copy" type="button" id="copy">Copy</button></p></details>
+</div>
+<div class="end">
+<a class="get" href="Ferrylane.apk" download>Download Ferrylane</a>
+</div>
+<footer>Crafted by Manoj Bhat &middot; <a href="legal.html">Terms, privacy and licences</a> &middot; <a href="https://github.com/nanumanojbhat/Ferrylane">Open source (MIT)</a></footer>
+</div>
+<div class="dock"><a class="get" href="Ferrylane.apk" download>Download for Android</a></div>
+<script>
+(function(){
+var d=document,r=d.documentElement,q=function(x){return d.querySelector(x)};
+try{var t=localStorage.getItem('ferrylane.theme');if(t)r.dataset.theme=t}catch(e){}
+q('.theme').onclick=function(){var dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=dark?'light':'dark';try{localStorage.setItem('ferrylane.theme',r.dataset.theme)}catch(e){}};
+var sh=q('#share');
+function copy(text,b){var old=b.textContent;function done(){b.textContent='Copied';setTimeout(function(){b.textContent=old},1500)}if(navigator.clipboard)navigator.clipboard.writeText(text).then(done,function(){})}
+sh.onclick=function(){if(navigator.share)navigator.share({title:'Ferrylane',text:'Send files from Android to iPhone',url:'https://nanumanojbhat.github.io/Ferrylane/'}).catch(function(){});else copy('https://nanumanojbhat.github.io/Ferrylane/',sh)};
+q('#copy').onclick=function(){copy(q('#sha').textContent,this)};
+var phone=/Android/.test(navigator.userAgent);
+if(window.fetch&&location.protocol==='https:')fetch('https://api.github.com/repos/nanumanojbhat/Ferrylane/releases').then(function(x){return x.ok?x.json():[]}).then(function(l){var t=0;l.forEach(function(v){v.assets.forEach(function(a){t+=a.download_count})});if(t>0)q('#count').textContent=' · '+t.toLocaleString()+(t===1?' download':' downloads')}).catch(function(){});
+addEventListener('scroll',function(){q('.bar').classList.toggle('on',scrollY>8);q('.dock').classList.toggle('on',phone&&scrollY>520)},{passive:true});
+if('IntersectionObserver' in window){r.classList.add('js');var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.1});d.querySelectorAll('.reveal,.grid .card').forEach(function(el){el.classList.add('reveal');io.observe(el)})}
+})();
+(function(){
+var n=document.getElementById('note');
+function say(t){n.textContent=t;n.style.display='block'}
+var ua=navigator.userAgent;
+if(/iPhone|iPad|iPod/.test(ua)){say('You are on an iPhone or iPad. You do not need this download: scan the code shown on the Android phone.')}
+else if(navigator.userAgentData&&/Android/.test(ua)){navigator.userAgentData.getHighEntropyValues(['platformVersion']).then(function(d){var m=parseInt(d.platformVersion,10);if(m&&m<15)say('This phone runs Android '+m+'. Ferrylane needs Android 15 or newer.')})}
+})();
+</script>
+</body>
+</html>
