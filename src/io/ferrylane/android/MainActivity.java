@@ -773,7 +773,10 @@ public class MainActivity extends Activity {
         tabJoin.setBackground(ui.round(open ? Color.TRANSPARENT : ui.card, 18));
         tabOpen.setBackground(ui.round(open ? ui.card : Color.TRANSPARENT, 18));
         qrView.setImageBitmap(qr(content));
-        qrHint.setText(open ? "Point the iPhone Camera here" + (both ? "" : ", or tap the phones together")
+        android.nfc.NfcAdapter nfc = android.nfc.NfcAdapter.getDefaultAdapter(this);
+        String tap = nfc == null || both ? "" : nfc.isEnabled() ? ", or tap the iPhone to the back of this phone"
+                : ", or turn on NFC in Settings and tap the iPhone to the back of this phone";
+        qrHint.setText(open ? "Point the iPhone Camera here" + tap
                 : "Scan with the iPhone Camera and tap Join.\nThen open tab 2.");
         linkView.setText(open ? link : "");
         set(linkButtons, open);

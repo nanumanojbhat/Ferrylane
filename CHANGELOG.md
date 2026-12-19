@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2
+
+- The send screen mentions tap-to-share (NFC) only on phones that have it
+
 ## 2.1
 
 - Motion photos play on the iPhone, and the motion can be saved as a video
