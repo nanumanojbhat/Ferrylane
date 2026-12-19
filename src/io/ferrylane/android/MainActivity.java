@@ -135,7 +135,7 @@ public class MainActivity extends Activity {
 
     private void help() {
         new AlertDialog.Builder(this).setTitle("Send to any iPhone")
-                .setMessage("1. Add photos or files\n2. Tap Send over this Wi-Fi, or use the hotspot\n"
+                .setMessage("1. Add photos or files\n2. Tap Same Wi-Fi as the iPhone, or start the hotspot\n"
                         + "3. Point the iPhone Camera at the code\n\nThe iPhone needs no app.")
                 .setPositiveButton("Got it", null)
                 .setOnDismissListener(d -> {
@@ -733,8 +733,18 @@ public class MainActivity extends Activity {
         pipelineText.setText(text);
     }
 
+    private void askSameWifi() {
+        new AlertDialog.Builder(this).setTitle("Is the iPhone on the same Wi-Fi?")
+                .setMessage("Both phones must be connected to the same Wi-Fi network. "
+                        + "If the iPhone is on mobile data or another network, use the hotspot instead.")
+                .setPositiveButton("Yes, same Wi-Fi", (d, w) -> start(TransferService.WIFI))
+                .setNegativeButton("No, use hotspot", (d, w) -> start(TransferService.HOTSPOT))
+                .show();
+    }
+
     private void showActions(String mode) {
-        String key = String.valueOf(mode);
+        boolean wifi = TransferService.onWifi(this);
+        String key = mode + "/" + wifi;
         if (key.equals(shownMode)) return;
         shownMode = key;
         actions.removeAllViews();
@@ -743,10 +753,17 @@ public class MainActivity extends Activity {
                     new Intent(this, TransferService.class).setAction(TransferService.STOP))),
                     new LinearLayout.LayoutParams(-1, -2));
         } else {
-            actions.addView(ui.button("Send over this Wi-Fi", R.drawable.ic_wifi, true,
-                    v -> start(TransferService.WIFI)));
-            View hot = ui.button("No Wi-Fi? Use hotspot", R.drawable.ic_hotspot, false,
-                    v -> start(TransferService.HOTSPOT));
+            View first, second;
+            if (wifi) {
+                first = ui.button("Same Wi-Fi as the iPhone", R.drawable.ic_wifi, true, v -> askSameWifi());
+                second = ui.button("Not the same Wi-Fi? Use hotspot", R.drawable.ic_hotspot, false,
+                        v -> start(TransferService.HOTSPOT));
+            } else {
+                first = ui.button("Start hotspot", R.drawable.ic_hotspot, true, v -> start(TransferService.HOTSPOT));
+                second = ui.button("My own hotspot is on", R.drawable.ic_wifi, false, v -> start(TransferService.WIFI));
+            }
+            actions.addView(first, new LinearLayout.LayoutParams(-1, -2));
+            View hot = second;
             boolean across = actions.getOrientation() == LinearLayout.HORIZONTAL;
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(across ? 0 : -1, -2, across ? 1 : 0);
             if (across) {

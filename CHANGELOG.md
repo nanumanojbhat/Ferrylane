@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3
+
+- The start buttons follow the phone: on Wi-Fi it asks if the iPhone is on the same Wi-Fi, off Wi-Fi it offers the hotspot first
+
 ## 2.2
 
 - The send screen mentions tap-to-share (NFC) only on phones that have it

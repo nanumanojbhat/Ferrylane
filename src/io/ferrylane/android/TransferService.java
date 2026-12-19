@@ -288,6 +288,16 @@ public class TransferService extends Service {
         super.onDestroy();
     }
 
+    static boolean onWifi(android.content.Context c) {
+        ConnectivityManager cm = c.getSystemService(ConnectivityManager.class);
+        for (Network n : cm.getAllNetworks()) {
+            NetworkCapabilities caps = cm.getNetworkCapabilities(n);
+            if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                    && !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return true;
+        }
+        return false;
+    }
+
     private String wifiAddress() {
         ConnectivityManager cm = getSystemService(ConnectivityManager.class);
         for (Network n : cm.getAllNetworks()) {
