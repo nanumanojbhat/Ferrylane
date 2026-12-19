@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5
+
+- The start screen now asks a plain question: is the iPhone on the same Wi-Fi as this phone? Yes starts Wi-Fi sharing, No starts the hotspot
+
 ## 2.4
 
 - Wi-Fi code now says the iPhone must be on the same Wi-Fi, with a one-tap switch to the hotspot

@@ -135,7 +135,7 @@ public class MainActivity extends Activity {
 
     private void help() {
         new AlertDialog.Builder(this).setTitle("Send to any iPhone")
-                .setMessage("1. Add photos or files\n2. Tap Same Wi-Fi as the iPhone, or start the hotspot\n"
+                .setMessage("1. Add photos or files\n2. Say if the iPhone is on the same Wi-Fi, or start the hotspot\n"
                         + "3. Point the iPhone Camera at the code\n\nThe iPhone needs no app.")
                 .setPositiveButton("Got it", null)
                 .setOnDismissListener(d -> {
@@ -738,15 +738,6 @@ public class MainActivity extends Activity {
         pipelineText.setText(text);
     }
 
-    private void askSameWifi() {
-        new AlertDialog.Builder(this).setTitle("Is the iPhone on the same Wi-Fi?")
-                .setMessage("Both phones must be connected to the same Wi-Fi network. "
-                        + "If the iPhone is on mobile data or another network, use the hotspot instead.")
-                .setPositiveButton("Yes, same Wi-Fi", (d, w) -> start(TransferService.WIFI))
-                .setNegativeButton("No, use hotspot", (d, w) -> start(TransferService.HOTSPOT))
-                .show();
-    }
-
     private void showActions(String mode) {
         boolean wifi = TransferService.onWifi(this);
         String key = mode + "/" + wifi;
@@ -759,13 +750,22 @@ public class MainActivity extends Activity {
                     new LinearLayout.LayoutParams(-1, -2));
         } else {
             View first, second;
+            String ask;
             if (wifi) {
-                first = ui.button("Same Wi-Fi as the iPhone", R.drawable.ic_wifi, true, v -> askSameWifi());
-                second = ui.button("Not the same Wi-Fi? Use hotspot", R.drawable.ic_hotspot, false,
+                ask = "Is the iPhone on the same Wi-Fi as this phone?";
+                first = ui.button("Yes, same Wi-Fi", R.drawable.ic_wifi, true, v -> start(TransferService.WIFI));
+                second = ui.button("No, use hotspot", R.drawable.ic_hotspot, false,
                         v -> start(TransferService.HOTSPOT));
             } else {
+                ask = "This phone is not on Wi-Fi. The iPhone will join its hotspot.";
                 first = ui.button("Start hotspot", R.drawable.ic_hotspot, true, v -> start(TransferService.HOTSPOT));
                 second = ui.button("My own hotspot is on", R.drawable.ic_wifi, false, v -> start(TransferService.WIFI));
+            }
+            if (actions.getOrientation() == LinearLayout.VERTICAL) {
+                TextView q = ui.text(ask, 14, ui.dim, false);
+                q.setGravity(Gravity.CENTER);
+                q.setPadding(0, 0, 0, ui.dp(8));
+                actions.addView(q, new LinearLayout.LayoutParams(-1, -2));
             }
             actions.addView(first, new LinearLayout.LayoutParams(-1, -2));
             View hot = second;
