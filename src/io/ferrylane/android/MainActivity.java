@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
     private String look;
 
     private RadarView radar;
-    private TextView headline, subline, statSpeed, statSent, statReceived, qrHint, linkView;
+    private TextView qrFix, headline, subline, statSpeed, statSent, statReceived, qrHint, linkView;
     private LinearLayout hero, linkButtons, session, stats, tabs, tabJoin, tabOpen, files, inbox, actions;
     private ImageView qrView;
     private LinearLayout keepBox;
@@ -237,6 +237,11 @@ public class MainActivity extends Activity {
         qrHint.setGravity(Gravity.CENTER);
         qrHint.setPadding(0, ui.dp(10), 0, ui.dp(4));
         session.addView(qrHint);
+        qrFix = ui.text("iPhone can't open it? Use the hotspot instead", 14, ui.accent, true);
+        qrFix.setGravity(Gravity.CENTER);
+        qrFix.setPadding(0, ui.dp(8), 0, ui.dp(8));
+        qrFix.setOnClickListener(v -> start(TransferService.HOTSPOT));
+        session.addView(qrFix);
         linkView = ui.text("", 12, ui.dim, false);
         linkView.setGravity(Gravity.CENTER);
         linkView.setTextIsSelectable(true);
@@ -793,8 +798,11 @@ public class MainActivity extends Activity {
         android.nfc.NfcAdapter nfc = android.nfc.NfcAdapter.getDefaultAdapter(this);
         String tap = nfc == null || both ? "" : nfc.isEnabled() ? ", or tap the iPhone to the back of this phone"
                 : ", or turn on NFC in Settings and tap the iPhone to the back of this phone";
+        boolean sameWifi = !both && TransferService.WIFI.equals(TransferService.mode);
         qrHint.setText(open ? "Point the iPhone Camera here" + tap
-                : "Scan with the iPhone Camera and tap Join.\nThen open tab 2.");
+                + (sameWifi ? "\nThe iPhone must be on the same Wi-Fi as this phone." : "")
+                : "Step 1: scan with the iPhone Camera and tap Join.\nThe next code appears by itself once it connects.");
+        set(qrFix, sameWifi);
         linkView.setText(open ? link : "");
         set(linkButtons, open);
         set(keepBox, !both);

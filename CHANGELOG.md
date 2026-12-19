@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4
+
+- Wi-Fi code now says the iPhone must be on the same Wi-Fi, with a one-tap switch to the hotspot
+- Hotspot step text no longer says to open tab 2; the next code appears by itself
+- The iPhone page explains what to do when it cannot reach the phone
+
 ## 2.3
 
 - The start buttons follow the phone: on Wi-Fi it asks if the iPhone is on the same Wi-Fi, off Wi-Fi it offers the hotspot first

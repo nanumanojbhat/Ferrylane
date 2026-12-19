@@ -748,7 +748,7 @@ function showState(which, device) {
   const [ic, title, body] = {
     empty: ['i-clock', 'Ready and waiting', 'Share something on ' + device + ' and it appears here by itself.'],
     expired: ['i-clock', 'Link expired', 'Link expired. Scan the new QR code shown on the phone.'],
-    unreachable: ['i-wifi', 'Cannot reach the phone', 'Check that both are on the same Wi-Fi and Ferrylane is still open on the phone.']
+    unreachable: ['i-wifi', 'Cannot reach the phone', 'Both phones must be on the same Wi-Fi, or the iPhone must be joined to the phone\u2019s hotspot. Keep Ferrylane open on the phone. Still stuck? Use the hotspot option on the phone.']
   }[which];
   const s = $('#state');
   if (s.dataset.key !== which + device) {
