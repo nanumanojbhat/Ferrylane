@@ -71,7 +71,8 @@ public class MainActivity extends Activity {
     private String look;
 
     private RadarView radar;
-    private TextView qrFix, headline, subline, statSpeed, statSent, statReceived, qrHint, linkView;
+    private View qrNext;
+    private TextView qrBack, qrFix, headline, subline, statSpeed, statSent, statReceived, qrHint, linkView;
     private LinearLayout hero, linkButtons, session, stats, tabs, tabJoin, tabOpen, files, inbox, actions;
     private ImageView qrView;
     private LinearLayout keepBox;
@@ -223,7 +224,7 @@ public class MainActivity extends Activity {
         tabs = ui.row();
         tabs.setBackground(ui.round(ui.line, 22));
         tabs.setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4));
-        tabJoin = tab("1 · Join Wi-Fi", false);
+        tabJoin = tab("1 · Connect", false);
         tabOpen = tab("2 · Open files", true);
         session.addView(tabs, new LinearLayout.LayoutParams(-1, -2));
         qrView = new ImageView(this);
@@ -242,6 +243,19 @@ public class MainActivity extends Activity {
         qrFix.setPadding(0, ui.dp(8), 0, ui.dp(8));
         qrFix.setOnClickListener(v -> start(TransferService.HOTSPOT));
         session.addView(qrFix);
+        qrNext = ui.button("iPhone is connected: next code", R.drawable.ic_wifi, true, v -> {
+            TransferService.showLink = true; shownQr = "-"; feedback.play(Feedback.Cue.TAP); showQr();
+        });
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(-1, -2);
+        np.topMargin = ui.dp(8);
+        session.addView(qrNext, np);
+        qrBack = ui.text("iPhone did not connect? Show the first code again", 14, ui.accent, true);
+        qrBack.setGravity(Gravity.CENTER);
+        qrBack.setPadding(0, ui.dp(8), 0, ui.dp(8));
+        qrBack.setOnClickListener(v -> {
+            TransferService.showLink = false; shownQr = "-"; feedback.play(Feedback.Cue.TAP); showQr();
+        });
+        session.addView(qrBack);
         linkView = ui.text("", 12, ui.dim, false);
         linkView.setGravity(Gravity.CENTER);
         linkView.setTextIsSelectable(true);
@@ -630,7 +644,8 @@ public class MainActivity extends Activity {
         } else if (live) {
             boolean stuck = !connected && TransferService.WIFI.equals(mode)
                     && System.currentTimeMillis() - TransferService.startedAt > 20_000;
-            say(headline, connected ? "iPhone connected" : "Ready to scan");
+            say(headline, connected ? "iPhone connected"
+                    : TransferService.wifiQr != null ? "Connect the iPhone" : "Ready to scan");
             say(subline, stuck ? "Page not opening? This Wi-Fi may block it. Tap Stop sharing, then use the hotspot."
                     : !connected ? status : empty ? "Add files here, or send from the iPhone"
                     : "Download them on the iPhone");
@@ -752,14 +767,17 @@ public class MainActivity extends Activity {
             View first, second;
             String ask;
             if (wifi) {
-                ask = "Is the iPhone on the same Wi-Fi as this phone?";
-                first = ui.button("Yes, same Wi-Fi", R.drawable.ic_wifi, true, v -> start(TransferService.WIFI));
-                second = ui.button("No, use hotspot", R.drawable.ic_hotspot, false,
-                        v -> start(TransferService.HOTSPOT));
+                ask = "How is the iPhone connected?";
+                first = ui.card("On this Wi-Fi", "The iPhone uses the same Wi-Fi as this phone. Fastest.",
+                        R.drawable.ic_wifi, true, v -> start(TransferService.WIFI));
+                second = ui.card("Somewhere else", "Another Wi-Fi or mobile data. This phone makes a hotspot.",
+                        R.drawable.ic_hotspot, false, v -> start(TransferService.HOTSPOT));
             } else {
-                ask = "This phone is not on Wi-Fi. The iPhone will join its hotspot.";
-                first = ui.button("Start hotspot", R.drawable.ic_hotspot, true, v -> start(TransferService.HOTSPOT));
-                second = ui.button("My own hotspot is on", R.drawable.ic_wifi, false, v -> start(TransferService.WIFI));
+                ask = "This phone is not on Wi-Fi.";
+                first = ui.card("Start a hotspot", "No Wi-Fi needed. The iPhone joins this phone.",
+                        R.drawable.ic_hotspot, true, v -> start(TransferService.HOTSPOT));
+                second = ui.card("My own hotspot is already on", "Use the hotspot you switched on yourself.",
+                        R.drawable.ic_wifi, false, v -> start(TransferService.WIFI));
             }
             if (actions.getOrientation() == LinearLayout.VERTICAL) {
                 TextView q = ui.text(ask, 14, ui.dim, false);
@@ -801,8 +819,13 @@ public class MainActivity extends Activity {
         boolean sameWifi = !both && TransferService.WIFI.equals(TransferService.mode);
         qrHint.setText(open ? "Point the iPhone Camera here" + tap
                 + (sameWifi ? "\nThe iPhone must be on the same Wi-Fi as this phone." : "")
-                : "Step 1: scan with the iPhone Camera and tap Join.\nThe next code appears by itself once it connects.");
+                : "Step 1 of 2. On the iPhone, open Camera, scan this code and tap Join.\n"
+                + "If it says No Internet, that is fine. Stay connected.");
+        if (both && !open && !TransferService.band.isEmpty()) qrHint.setText(qrHint.getText() + "\nFast " + TransferService.band + " hotspot.");
+        if (both && open) qrHint.setText("Step 2 of 2. Scan this code with the iPhone Camera.\nThe files page opens in Safari.");
         set(qrFix, sameWifi);
+        set(qrNext, both && !open);
+        set(qrBack, both && open);
         linkView.setText(open ? link : "");
         set(linkButtons, open);
         set(keepBox, !both);

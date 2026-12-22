@@ -13,6 +13,7 @@ import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.wifi.SoftApConfiguration;
 import android.net.wifi.WifiManager;
+import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -38,6 +39,7 @@ public class TransferService extends Service {
     static volatile String url;
     static volatile String wifiQr;
     static volatile String status = "";
+    static volatile String band = "";
     static volatile String mode;
     static volatile long startedAt;
     static volatile boolean connected, showLink;
@@ -107,8 +109,9 @@ public class TransferService extends Service {
     private void startHotspot() {
         final int gen = generation;
         final List<String> before = addresses();
-        try {
-            getSystemService(WifiManager.class).startLocalOnlyHotspot(new WifiManager.LocalOnlyHotspotCallback() {
+        final boolean[] fast = {Build.VERSION.SDK_INT >= 36};
+        final WifiManager.LocalOnlyHotspotCallback[] cb = new WifiManager.LocalOnlyHotspotCallback[1];
+        cb[0] = new WifiManager.LocalOnlyHotspotCallback() {
                 @Override public void onStarted(WifiManager.LocalOnlyHotspotReservation r) {
                     if (gen != generation) { r.close(); return; }
                     hotspot = r;
@@ -119,6 +122,11 @@ public class TransferService extends Service {
                     }
                     String pass = c.getPassphrase() == null ? "" : c.getPassphrase();
                     boolean open = c.getSecurityType() == SoftApConfiguration.SECURITY_TYPE_OPEN;
+                    if (Build.VERSION.SDK_INT >= 36) {
+                        android.util.SparseIntArray ch = c.getChannels();
+                        band = ch != null && ch.indexOfKey(SoftApConfiguration.BAND_5GHZ) >= 0 ? "5 GHz"
+                                : ch != null && ch.indexOfKey(SoftApConfiguration.BAND_6GHZ) >= 0 ? "6 GHz" : "";
+                    }
                     wifiQr = "WIFI:T:" + (open ? "nopass" : "WPA") + ";S:" + escape(ssid)
                             + ";P:" + escape(pass) + ";;";
                     status = "Hotspot: " + ssid + "\nPassword: " + pass;
@@ -126,6 +134,16 @@ public class TransferService extends Service {
                 }
 
                 @Override public void onFailed(int reason) {
+                    if (gen == generation && fast[0]) {
+                        fast[0] = false;
+                        try {
+                            getSystemService(WifiManager.class).startLocalOnlyHotspot(cb[0], main);
+                            return;
+                        } catch (RuntimeException e) {
+                            fail("Hotspot not allowed: " + e.getMessage());
+                            return;
+                        }
+                    }
                     if (gen == generation) {
                         fail("Hotspot failed (code " + reason + "). Turn off your normal hotspot, "
                                 + "turn on Location, then retry.");
@@ -135,7 +153,19 @@ public class TransferService extends Service {
                 @Override public void onStopped() {
                     if (gen == generation) fail("Android stopped the hotspot.");
                 }
-            }, main);
+        };
+        try {
+            WifiManager wm = getSystemService(WifiManager.class);
+            if (fast[0]) {
+                try {
+                    SoftApConfiguration want = new SoftApConfiguration.Builder().setBand(SoftApConfiguration.BAND_5GHZ).build();
+                    wm.startLocalOnlyHotspotWithConfiguration(want, getMainExecutor(), cb[0]);
+                    return;
+                } catch (RuntimeException e) {
+                    fast[0] = false;
+                }
+            }
+            wm.startLocalOnlyHotspot(cb[0], main);
         } catch (RuntimeException e) {
             fail("Hotspot not allowed: " + e.getMessage());
         }
@@ -187,6 +217,10 @@ public class TransferService extends Service {
             if (mode == null) return;
             if (HUB.active.get() > 0) activity = System.currentTimeMillis();
             activity = Math.max(activity, HUB.lastAction);
+            if (wifiQr != null && !showLink && url != null && joinedHotspot()) {
+                showLink = true;
+                new Feedback(TransferService.this).play(Feedback.Cue.CONNECT);
+            }
             if (!connected && url != null && HUB.lastSeen > startedAt) {
                 connected = showLink = true;
                 new Feedback(TransferService.this).play(Feedback.Cue.CONNECT);
@@ -209,6 +243,25 @@ public class TransferService extends Service {
             main.postDelayed(this, 1000);
         }
     };
+
+    private boolean joinedHotspot() {
+        try {
+            return neighbour(java.nio.file.Files.readAllLines(java.nio.file.Paths.get("/proc/net/arp")), address);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    static boolean neighbour(List<String> arp, String self) {
+        if (self == null || self.lastIndexOf('.') < 0) return false;
+        String net = self.substring(0, self.lastIndexOf('.') + 1);
+        for (int i = 1; i < arp.size(); i++) {
+            String[] f = arp.get(i).trim().split("\\s+");
+            if (f.length >= 4 && f[0].startsWith(net) && !f[0].equals(self) && f[2].equals("0x2")
+                    && !f[3].equals("00:00:00:00:00:00")) return true;
+        }
+        return false;
+    }
 
     private void followNetwork() {
         if (!WIFI.equals(mode) || url == null) return;
@@ -277,6 +330,7 @@ public class TransferService extends Service {
         if (wifiLock != null && wifiLock.isHeld()) wifiLock.release();
         url = null;
         wifiQr = null;
+        band = "";
         mode = null;
         HUB.room = false;
         HUB.hearts.clear();

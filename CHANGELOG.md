@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.6
+
+- The two start buttons are now choice cards that say in plain words which one to pick
+- Hotspot sharing is a two-step guide: connect the iPhone, then open the files page; it moves on by itself when it sees the iPhone join, or with one tap
+- Android 16 and newer ask for a 5 GHz hotspot, with an automatic fallback
+- Larger socket buffers and no send delay
+
 ## 2.5
 
 - The start screen now asks a plain question: is the iPhone on the same Wi-Fi as this phone? Yes starts Wi-Fi sharing, No starts the hotspot

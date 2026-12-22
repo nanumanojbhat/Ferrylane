@@ -99,6 +99,9 @@ public final class Server implements Closeable {
             if (pending.merge(peer, 1, Integer::sum) > MAX_PENDING) return;
             deadline = timer.schedule(() -> quietly(s), 20, TimeUnit.SECONDS);
             s.setSoTimeout(60_000);
+            s.setTcpNoDelay(true);
+            s.setSendBufferSize(1 << 20);
+            s.setReceiveBufferSize(1 << 20);
             InputStream in = new BufferedInputStream(s.getInputStream(), BUF);
             Watched sending = new Watched(s.getOutputStream());
             OutputStream out = new BufferedOutputStream(sending, BUF);

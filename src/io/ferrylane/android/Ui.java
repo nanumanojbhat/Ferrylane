@@ -185,6 +185,27 @@ final class Ui {
         return b;
     }
 
+    LinearLayout card(String title, String sub, int res, boolean filled, View.OnClickListener click) {
+        int main = filled ? Color.WHITE : fg, quiet = filled ? 0xCCFFFFFF : dim;
+        LinearLayout b = row();
+        b.setGravity(Gravity.CENTER_VERTICAL);
+        b.setBackground(press(filled ? accent : accentSoft, 24));
+        b.setPadding(dp(16), dp(14), dp(16), dp(14));
+        b.setMinimumHeight(dp(68));
+        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp(26), dp(26));
+        ip.rightMargin = dp(14);
+        b.addView(icon(res, main), ip);
+        LinearLayout words = column();
+        words.addView(text(title, 16, main, true));
+        words.addView(text(sub, 13, quiet, false));
+        b.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+        b.setOnClickListener(click);
+        b.setContentDescription(title + ". " + sub);
+        b.setFocusable(true);
+        asButton(b);
+        return b;
+    }
+
     LinearLayout tile(String label, int res, View.OnClickListener click) {
         LinearLayout t = column();
         t.setGravity(Gravity.CENTER);
