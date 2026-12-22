@@ -804,7 +804,7 @@ public class MainActivity extends Activity {
         if (link == null) { shownQr = "-"; return; }
         boolean both = wifi != null, open = !both || TransferService.showLink;
         String content = open ? link : wifi;
-        String key = content + both;
+        String key = content + both + TransferService.band + TransferService.WIFI.equals(TransferService.mode) + TransferService.onWifi(this);
         if (key.equals(shownQr)) return;
         shownQr = key;
         set(tabs, both);
@@ -816,7 +816,7 @@ public class MainActivity extends Activity {
         android.nfc.NfcAdapter nfc = android.nfc.NfcAdapter.getDefaultAdapter(this);
         String tap = nfc == null || both ? "" : nfc.isEnabled() ? ", or tap the iPhone to the back of this phone"
                 : ", or turn on NFC in Settings and tap the iPhone to the back of this phone";
-        boolean sameWifi = !both && TransferService.WIFI.equals(TransferService.mode);
+        boolean sameWifi = !both && TransferService.WIFI.equals(TransferService.mode) && TransferService.onWifi(this);
         qrHint.setText(open ? "Point the iPhone Camera here" + tap
                 + (sameWifi ? "\nThe iPhone must be on the same Wi-Fi as this phone." : "")
                 : "Step 1 of 2. On the iPhone, open Camera, scan this code and tap Join.\n"

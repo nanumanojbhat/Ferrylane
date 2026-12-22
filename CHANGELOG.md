@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.8
+
+- Fixed: "Show the first code again" no longer jumps back to step 2 on its own
+- Fixed: the same-Wi-Fi hint no longer shows when sharing over your own hotspot
+- Fixed: the code panel refreshes when the network or band changes
+- Slow-link tip no longer assumes which network you are on
+
 ## 2.7
 
 - The iPhone page measures the link when it connects, shows the speed, and suggests the hotspot when the link is slow

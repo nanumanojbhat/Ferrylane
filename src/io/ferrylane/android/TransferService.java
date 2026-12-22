@@ -42,7 +42,7 @@ public class TransferService extends Service {
     static volatile String band = "";
     static volatile String mode;
     static volatile long startedAt;
-    static volatile boolean connected, showLink;
+    static volatile boolean connected, showLink, advanced;
     private int seenDelivered, seenArrivals;
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -203,6 +203,7 @@ public class TransferService extends Service {
             startedAt = System.currentTimeMillis();
             connected = false;
             showLink = wifiQr == null;
+            advanced = false;
             seenDelivered = HUB.delivered.get();
             seenArrivals = HUB.arrivals.get();
             for (io.ferrylane.core.Item item : HUB.items) { item.done = 0; item.fetched = false; }
@@ -217,8 +218,8 @@ public class TransferService extends Service {
             if (mode == null) return;
             if (HUB.active.get() > 0) activity = System.currentTimeMillis();
             activity = Math.max(activity, HUB.lastAction);
-            if (wifiQr != null && !showLink && url != null && joinedHotspot()) {
-                showLink = true;
+            if (wifiQr != null && !showLink && !advanced && url != null && joinedHotspot()) {
+                showLink = advanced = true;
                 new Feedback(TransferService.this).play(Feedback.Cue.CONNECT);
             }
             if (!connected && url != null && HUB.lastSeen > startedAt) {
