@@ -208,6 +208,22 @@ public final class Server implements Closeable {
             bytes(out, "text/html; charset=utf-8", page, head);
         } else if (get && path.equals("/list.json")) {
             bytes(out, "application/json", listJson().getBytes(StandardCharsets.UTF_8), head);
+        } else if (get && path.equals("/speed")) {
+            long n = 4L << 20;
+            int at = query.indexOf("bytes=");
+            if (at >= 0) {
+                try { n = Math.max(1, Math.min(16L << 20, Long.parseLong(query.substring(at + 6).split("&")[0]))); }
+                catch (NumberFormatException ignored) { }
+            }
+            header(out, "200 OK", "Content-Type: application/octet-stream", "Cache-Control: no-store", "Content-Length: " + n);
+            if (!head) {
+                byte[] z = new byte[BUF];
+                for (long left = n; left > 0; ) {
+                    int k = (int) Math.min(z.length, left);
+                    out.write(z, 0, k);
+                    left -= k;
+                }
+            }
         } else if (get && path.startsWith("/f/")) {
             file(path.substring(3), query.contains("dl=1"), h.get("range"), head, out);
         } else if (get && path.equals("/app.apk") && hub.room && hub.app != null) {

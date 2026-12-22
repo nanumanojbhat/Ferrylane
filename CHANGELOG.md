@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.7
+
+- The iPhone page measures the link when it connects, shows the speed, and suggests the hotspot when the link is slow
+- Preparing a large file for Save now uses four parallel lanes and checks the bytes match
+
 ## 2.6
 
 - The two start buttons are now choice cards that say in plain words which one to pick

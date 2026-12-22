@@ -380,9 +380,14 @@ async function save(r) {
   const watch = () => { clearTimeout(stall); stall = setTimeout(() => ctl.abort(), 30000); };
   try {
     watch();
-    const res = await fetch(r.url + '?dl=1', { signal: ctl.signal }); if (!res.ok) throw new Error(res.status);
-    let parts = [];
-    if (res.body && res.body.getReader) {
+    let parts = [], res = null;
+    if (r.f.size >= LANE_MIN) {
+      try { parts = await lanes(r, ctl.signal, watch); } catch (e) { parts = []; if (ctl.signal.aborted) throw e; }
+    }
+    if (!parts.length) res = await fetch(r.url + '?dl=1', { signal: ctl.signal });
+    if (res && !res.ok) throw new Error(res.status);
+    if (!res) { /* fetched in lanes */ }
+    else if (res.body && res.body.getReader) {
       const reader = res.body.getReader();
       for (let got = 0;;) {
         const { done, value } = await reader.read();
@@ -861,8 +866,45 @@ $('#viewer').addEventListener('touchend', e => {
 }, { passive: true });
 
 let last = '', timer = 0, polling = false, failures = 0, expired = false;
+const LANE_MIN = 8 << 20, LANES = 4;
+async function lanes(r, signal, watch) {
+  const size = r.f.size, step = Math.ceil(size / LANES), got = new Array(LANES).fill(0), out = new Array(LANES);
+  await Promise.all(Array.from({ length: LANES }, async (_, i) => {
+    const from = i * step, to = Math.min(size, from + step) - 1;
+    if (from > to) { out[i] = []; return; }
+    const res = await fetch(r.url + '?dl=1', { signal, headers: { Range: 'bytes=' + from + '-' + to } });
+    if (res.status !== 206) throw new Error('no ranges');
+    const reader = res.body.getReader(), mine = [];
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      watch(); mine.push(value); got[i] += value.length;
+      const part = Math.min(99, Math.floor(got.reduce((a, b) => a + b, 0) / size * 100));
+      if (part !== r.part) { r.part = part; paintSave(r); }
+    }
+    if (got[i] !== to - from + 1) throw new Error('short lane');
+    out[i] = mine;
+  }));
+  return out.flat();
+}
+
+let linkChecked = false;
+async function linkCheck() {
+  if (linkChecked) return; linkChecked = true;
+  try {
+    const t0 = performance.now();
+    const res = await fetch('speed?bytes=4194304', { cache: 'no-store' });
+    const n = (await res.arrayBuffer()).byteLength;
+    const mbit = Math.round(n * 8 / 1e6 / Math.max(0.05, (performance.now() - t0) / 1000));
+    $('#statustext').dataset.link = mbit;
+    $('#statustext').textContent = 'Connected · ' + mbit + ' Mbit/s';
+    if (mbit < 40) toast('Slow link. Move closer to the router, or start the hotspot on the phone.');
+  } catch (e) { linkChecked = false; }
+}
 function setStatus(cls, text) {
   $('#status').className = 'status ' + cls;
+  const link = $('#statustext').dataset.link;
+  if (cls === 'on' && link && text === 'Connected') text = 'Connected · ' + link + ' Mbit/s';
   if ($('#statustext').textContent !== text) $('#statustext').textContent = text;
 }
 function expire() {
@@ -889,7 +931,7 @@ async function poll() {
     if (wasDown) for (const c of cards.values()) if (c.broken) { c.sig = ''; last = ''; }
     const text = await r.text(), data = text !== last ? JSON.parse(text) : null;
     failures = 0;
-    setStatus('on', 'Connected');
+    setStatus('on', 'Connected'); linkCheck();
     $('#banner').hidden = true; $('#loading').hidden = true; document.body.classList.remove('offline');
     if ($('#state').dataset.key === 'unreachable') { $('#state').hidden = true; delete $('#state').dataset.key; }
     if (data) { render(data); last = text; }
