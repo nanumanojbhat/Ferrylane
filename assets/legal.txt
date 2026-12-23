@@ -5,7 +5,7 @@ It is provided as is, without warranty of any kind. You use it at your own risk 
 ## Privacy
 The author does not collect, receive or store your files or personal data.
 Files move directly between your devices. History and settings stay on your phone.
-The app contacts GitHub only to check for updates. The download page is hosted by GitHub, which may log your IP address under its own privacy policy.
+The app contacts GitHub only to check for updates. The download page is hosted by GitHub and asks it for the download count. GitHub may log your IP address under its own privacy policy.
 
 ## Lawful use in India
 Use Ferrylane only for lawful purposes, including under the Information Technology Act, 2000, the Copyright Act, 1957 and the Digital Personal Data Protection Act, 2023.

@@ -34,6 +34,8 @@ public final class Server implements Closeable {
     private static final int BUF = 256 * 1024;
     private static final int MAX_HEADER = 16 * 1024;
     private static final int MAX_TEXT = 256 * 1024;
+    private static final long ROOM_CAP = 2L << 30;
+    private static final ThreadLocal<String> PEER = new ThreadLocal<>();
 
     private final Hub hub;
     private final Sink sink;
@@ -93,6 +95,7 @@ public final class Server implements Closeable {
 
     private void serve(Socket s) {
         String peer = String.valueOf(s.getInetAddress());
+        PEER.set(peer);
         boolean waiting = true;
         ScheduledFuture<?> deadline = null, watch = null;
         try {
@@ -239,7 +242,10 @@ public final class Server implements Closeable {
         } else if (method.equals("POST") && path.equals("/heart") && hub.room) {
             discard(in, length(h));
             String id = query.startsWith("id=") ? query.substring(3) : "";
-            for (Item x : hub.items) if (String.valueOf(x.id).equals(id)) hub.hearts.merge(id, 1, Integer::sum);
+            String who = PEER.get() + "|" + id;
+            if (hub.heartedBy.add(who)) {
+                for (Item x : hub.items) if (String.valueOf(x.id).equals(id)) hub.hearts.merge(id, 1, Integer::sum);
+            }
             bytes(out, "application/json", "{\"ok\":true}".getBytes(StandardCharsets.UTF_8), false);
         } else if (method.equals("POST") && path.equals("/up")) {
             upload(query, h, in, out);
@@ -335,13 +341,13 @@ public final class Server implements Closeable {
         final Item item = it;
         try (InputStream stream = src) {
             if (it.size < 0) {
-                header(out, "200 OK", type, disposition, "Transfer-Encoding: chunked");
+                header(out, "200 OK", type, disposition, "Content-Security-Policy: sandbox; default-src 'none'", "Transfer-Encoding: chunked");
             } else if (partial) {
-                header(out, "206 Partial Content", type, disposition, "Accept-Ranges: bytes",
+                header(out, "206 Partial Content", type, disposition, "Content-Security-Policy: sandbox; default-src 'none'", "Accept-Ranges: bytes",
                         "Content-Range: bytes " + start + "-" + end + "/" + it.size,
                         "Content-Length: " + (end - start + 1));
             } else {
-                header(out, "200 OK", type, disposition, "Accept-Ranges: bytes", "Content-Length: " + it.size);
+                header(out, "200 OK", type, disposition, "Content-Security-Policy: sandbox; default-src 'none'", "Accept-Ranges: bytes", "Content-Length: " + it.size);
             }
             if (head) return;
             OutputStream body = it.size < 0 ? new Chunked(out) : out;
@@ -447,6 +453,12 @@ public final class Server implements Closeable {
         }
         name = Names.safe(name);
         String mime = h.getOrDefault("content-type", "application/octet-stream");
+        if (hub.room && hub.roomBytes.get() + length > ROOM_CAP) {
+            error(out, "507 Insufficient Storage");
+            out.flush();
+            discard(in, length);
+            return;
+        }
         Sink.Target target = null;
         boolean ok = false;
         long left = length;
@@ -487,6 +499,7 @@ public final class Server implements Closeable {
             Item shared = target.share();
             if (shared != null) hub.items.add(shared);
         }
+        if (hub.room) hub.roomBytes.addAndGet(length);
         hub.arrivals.incrementAndGet();
         hub.record(false, name, length);
         bytes(out, "application/json", "{\"ok\":true}".getBytes(StandardCharsets.UTF_8), false);

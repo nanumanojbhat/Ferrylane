@@ -91,7 +91,7 @@ public class TransferService extends Service {
         wake.acquire(2 * 60 * 60 * 1000L);
         wifiLock = getSystemService(WifiManager.class)
                 .createWifiLock(WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "ferrylane:xfer");
-        wifiLock.acquire();
+        if (!HOTSPOT.equals(action)) wifiLock.acquire();
         if (HOTSPOT.equals(action)) startHotspot(); else startWifi();
         main.post(ticker);
         return START_NOT_STICKY;
@@ -342,6 +342,8 @@ public class TransferService extends Service {
         band = "";
         mode = null;
         HUB.room = false;
+        HUB.heartedBy.clear();
+        HUB.roomBytes.set(0);
         HUB.hearts.clear();
         status = message;
     }
@@ -363,7 +365,11 @@ public class TransferService extends Service {
 
     private String wifiAddress() {
         ConnectivityManager cm = getSystemService(ConnectivityManager.class);
-        for (Network n : cm.getAllNetworks()) {
+        Network active = cm.getActiveNetwork();
+        List<Network> order = new java.util.ArrayList<>();
+        if (active != null) order.add(active);
+        for (Network n : cm.getAllNetworks()) if (!n.equals(active)) order.add(n);
+        for (Network n : order) {
             NetworkCapabilities caps = cm.getNetworkCapabilities(n);
             if (caps == null || !caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
                     || caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) continue;

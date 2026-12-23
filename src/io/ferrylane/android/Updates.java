@@ -42,9 +42,14 @@ final class Updates {
         try {
             long mine = a.getPackageManager().getPackageInfo(a.getPackageName(), 0).getLongVersionCode();
             if (latest != null && latest.getLong("versionCode") > mine) {
+                String link = latest.optString("url", SITE + "Ferrylane.apk");
+                if (!link.startsWith(SITE)) link = SITE + "Ferrylane.apk";
+                String hash = latest.optString("sha256", "");
+                String shown = hash.matches("[0-9a-f]{64}") ? "\nSHA-256 starts " + hash.substring(0, 8) : "";
+                final String target = link;
                 new AlertDialog.Builder(a).setTitle("Version " + latest.getString("versionName") + " is out")
-                        .setMessage(latest.optString("notes", "") + "\n\nDownload it, then open the file to install.")
-                        .setPositiveButton("Download", (d, w) -> open(a))
+                        .setMessage(latest.optString("notes", "") + "\n\nDownload it, then open the file to install." + shown)
+                        .setPositiveButton("Download", (d, w) -> open(a, target))
                         .setNegativeButton("Later", null).show();
                 return;
             }
@@ -57,9 +62,9 @@ final class Updates {
         }
     }
 
-    private static void open(Activity a) {
+    private static void open(Activity a, String target) {
         try {
-            a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(SITE + "Ferrylane.apk")));
+            a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(target)));
         } catch (RuntimeException noBrowser) {
             Toast.makeText(a, "No browser found", Toast.LENGTH_SHORT).show();
         }

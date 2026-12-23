@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.0
+
+- The update prompt shows the start of the new version's SHA-256, and only follows download links on the project page
+- A room accepts at most 2 GB of guest uploads per session
+- Each guest can heart a photo once
+- Files served to browsers carry a sandbox policy
+- The hotspot no longer holds a Wi-Fi lock it cannot use
+- The phone's own Wi-Fi network is preferred when it has more than one
+
 ## 2.9
 
 - Fixed: a guest could hold the phone's server busy by sending a request very slowly. Slow uploads and messages are now cut off
@@ -58,6 +67,7 @@
 - In a room, Android guests can get the app straight from the host phone
 - Extras in a room: big screen, hearts, photo dare, sign the wall, collage, keepsake
 
+## 2.0
 
 - Source code opened under the MIT licence
 - Steadier transfers: stuck connections, Wi-Fi changes, full storage and long file names

@@ -34,7 +34,9 @@ Send photos, videos and files from an Android phone to an iPhone or computer ove
 | **Both directions** | Receive files and text back into Downloads/Ferrylane |
 | **Motion photos** | Play the motion on the iPhone and save it as a video |
 | **Contacts and events** | Contact and calendar files open straight into the iPhone |
-| **Room mode** | Everyone who scans can add and get files |
+| **Room mode** | Everyone who scans can add and get files, with big screen, hearts, collage and keepsake |
+| **Hotspot guide** | Two steps, asks for 5 GHz on Android 16 and newer, falls back on its own |
+| **Link check** | The iPhone page measures the speed and suggests the hotspot when it is slow |
 | **Private** | No account, no ads, no tracking |
 
 ## How it works
