@@ -241,6 +241,8 @@ public class MainActivity extends Activity {
         qrFix = ui.text("iPhone can't open it? Use the hotspot instead", 14, ui.accent, true);
         qrFix.setGravity(Gravity.CENTER);
         qrFix.setPadding(0, ui.dp(8), 0, ui.dp(8));
+        qrFix.setMinHeight(ui.dp(48));
+        Ui.asButton(qrFix);
         qrFix.setOnClickListener(v -> start(TransferService.HOTSPOT));
         session.addView(qrFix);
         qrNext = ui.button("iPhone is connected: next code", R.drawable.ic_wifi, true, v -> {
@@ -252,6 +254,8 @@ public class MainActivity extends Activity {
         qrBack = ui.text("iPhone did not connect? Show the first code again", 14, ui.accent, true);
         qrBack.setGravity(Gravity.CENTER);
         qrBack.setPadding(0, ui.dp(8), 0, ui.dp(8));
+        qrBack.setMinHeight(ui.dp(48));
+        Ui.asButton(qrBack);
         qrBack.setOnClickListener(v -> {
             TransferService.showLink = false; shownQr = "-"; feedback.play(Feedback.Cue.TAP); showQr();
         });
@@ -446,6 +450,7 @@ public class MainActivity extends Activity {
         if (uris.isEmpty()) {
             CharSequence t = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
             if (t != null) TransferService.HUB.outTexts.add(t.toString());
+            else toast("Ferrylane can't send that item");
         } else {
             add(uris, "");
         }
@@ -604,7 +609,10 @@ public class MainActivity extends Activity {
         boolean all = results.length > 0;
         for (int r : results) all &= r == PackageManager.PERMISSION_GRANTED;
         if (all) start(mode);
-        else toast("Permission needed. Allow Nearby devices / Local network in app settings.");
+        else new AlertDialog.Builder(this).setTitle("Permission needed")
+                .setMessage("Allow Nearby devices / Local network to share.")
+                .setPositiveButton("Open settings", (d, w) -> startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))))
+                .setNegativeButton("Cancel", null).show();
     }
 
     private final Runnable refresh = new Runnable() {
@@ -646,7 +654,7 @@ public class MainActivity extends Activity {
                     && System.currentTimeMillis() - TransferService.startedAt > 20_000;
             say(headline, connected ? "iPhone connected"
                     : TransferService.wifiQr != null ? "Connect the iPhone" : "Ready to scan");
-            say(subline, stuck ? "Page not opening? This Wi-Fi may block it. Tap Stop sharing, then use the hotspot."
+            say(subline, status.startsWith("Wi-Fi lost") ? status : stuck ? "Page not opening? This Wi-Fi may block it. Tap Stop sharing, then use the hotspot."
                     : !connected ? status : empty ? "Add files here, or send from the iPhone"
                     : "Download them on the iPhone");
         } else if (mode != null) {
@@ -658,6 +666,7 @@ public class MainActivity extends Activity {
                     : empty ? "Tap the circle to add files" : "Tap the circle to add more");
         }
 
+        if (roomSwitch != null && roomSwitch.isChecked() != TransferService.HUB.room) roomSwitch.setChecked(TransferService.HUB.room);
         set(session, live);
         arrange(scanning);
         int tall = getResources().getConfiguration().screenHeightDp;
@@ -760,8 +769,14 @@ public class MainActivity extends Activity {
         shownMode = key;
         actions.removeAllViews();
         if (mode != null) {
-            actions.addView(ui.button("Stop sharing", R.drawable.ic_stop, true, v -> startService(
-                    new Intent(this, TransferService.class).setAction(TransferService.STOP))),
+            actions.addView(ui.button("Stop sharing", R.drawable.ic_stop, true, v -> {
+                Runnable stop = () -> startService(new Intent(this, TransferService.class).setAction(TransferService.STOP));
+                if (TransferService.HUB.active.get() == 0) { stop.run(); return; }
+                new AlertDialog.Builder(this).setTitle("Stop while sending?")
+                        .setMessage("A transfer is in progress and will be cut off.")
+                        .setPositiveButton("Stop", (d, w) -> stop.run())
+                        .setNegativeButton("Keep sending", null).show();
+            }),
                     new LinearLayout.LayoutParams(-1, -2));
         } else {
             View first, second;
@@ -813,6 +828,7 @@ public class MainActivity extends Activity {
         tabJoin.setBackground(ui.round(open ? Color.TRANSPARENT : ui.card, 18));
         tabOpen.setBackground(ui.round(open ? ui.card : Color.TRANSPARENT, 18));
         qrView.setImageBitmap(qr(content));
+        qrView.setContentDescription(open ? "QR code that opens the files page" : "QR code that joins the hotspot Wi-Fi");
         android.nfc.NfcAdapter nfc = android.nfc.NfcAdapter.getDefaultAdapter(this);
         String tap = nfc == null || both ? "" : nfc.isEnabled() ? ", or tap the iPhone to the back of this phone"
                 : ", or turn on NFC in Settings and tap the iPhone to the back of this phone";

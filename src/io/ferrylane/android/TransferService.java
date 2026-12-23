@@ -74,6 +74,7 @@ public class TransferService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
+        if (!WIFI.equals(action) && !HOTSPOT.equals(action)) { if (mode == null) stopSelf(startId); return START_NOT_STICKY; }
         if (action.equals(mode)) return START_NOT_STICKY;
         shutdown("Starting");
         secure = intent.getBooleanExtra("secure", false);
@@ -127,7 +128,7 @@ public class TransferService extends Service {
                         band = ch != null && ch.indexOfKey(SoftApConfiguration.BAND_5GHZ) >= 0 ? "5 GHz"
                                 : ch != null && ch.indexOfKey(SoftApConfiguration.BAND_6GHZ) >= 0 ? "6 GHz" : "";
                     }
-                    wifiQr = "WIFI:T:" + (open ? "nopass" : "WPA") + ";S:" + escape(ssid)
+                    wifiQr = "WIFI:T:" + (open ? "nopass" : c.getSecurityType() == SoftApConfiguration.SECURITY_TYPE_WPA3_SAE ? "SAE" : "WPA") + ";S:" + escape(ssid)
                             + ";P:" + escape(pass) + ";;";
                     status = "Hotspot: " + ssid + "\nPassword: " + pass;
                     awaitHotspotAddress(gen, before, status, 0);
@@ -145,8 +146,11 @@ public class TransferService extends Service {
                         }
                     }
                     if (gen == generation) {
-                        fail("Hotspot failed (code " + reason + "). Turn off your normal hotspot, "
-                                + "turn on Location, then retry.");
+                        fail(reason == WifiManager.LocalOnlyHotspotCallback.ERROR_INCOMPATIBLE_MODE
+                                ? "Turn off your normal hotspot or Wi-Fi sharing, then retry."
+                                : reason == WifiManager.LocalOnlyHotspotCallback.ERROR_TETHERING_DISALLOWED
+                                ? "Hotspot is blocked on this device."
+                                : "Hotspot failed (code " + reason + "). Retry.");
                     }
                 }
 
@@ -156,6 +160,7 @@ public class TransferService extends Service {
         };
         try {
             WifiManager wm = getSystemService(WifiManager.class);
+            main.postDelayed(() -> { if (gen == generation && hotspot == null && url == null) fail("Hotspot did not start. Retry."); }, 25_000);
             if (fast[0]) {
                 try {
                     SoftApConfiguration want = new SoftApConfiguration.Builder().setBand(SoftApConfiguration.BAND_5GHZ).build();
@@ -195,7 +200,8 @@ public class TransferService extends Service {
             HUB.received.set(0);
             HUB.log = (sent, name, size) -> History.add(app, sent, name, size);
             ServerSocket socket = secure ? Tls.serverSocket() : new ServerSocket();
-            server = new Server(HUB, new DownloadsSink(getContentResolver()), in.readAllBytes(), socket, PORT);
+            try { server = new Server(HUB, new DownloadsSink(getContentResolver()), in.readAllBytes(), socket, PORT); }
+            catch (IOException | RuntimeException e) { socket.close(); throw e; }
             url = (secure ? "https://" : "http://") + ip + ":" + server.port() + "/t/" + HUB.token + "/";
             if (status.startsWith("Starting")) status = "Same Wi-Fi";
             address = ip;
@@ -218,7 +224,8 @@ public class TransferService extends Service {
             if (mode == null) return;
             if (HUB.active.get() > 0) activity = System.currentTimeMillis();
             activity = Math.max(activity, HUB.lastAction);
-            if (wifiQr != null && !showLink && !advanced && url != null && joinedHotspot()) {
+            if (wifiQr != null && !showLink && !advanced && url != null
+                    && (joinedHotspot() || System.currentTimeMillis() - startedAt > 20_000)) {
                 showLink = advanced = true;
                 new Feedback(TransferService.this).play(Feedback.Cue.CONNECT);
             }
@@ -301,6 +308,7 @@ public class TransferService extends Service {
         return new Notification.Builder(this, "xfer")
                 .setSmallIcon(R.drawable.notify).setColor(new Prefs(this).accent()).setContentTitle("Ferrylane").setContentText(text)
                 .setOnlyAlertOnce(true).setOngoing(true).setContentIntent(open)
+                .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
                 .addAction(new Notification.Action.Builder(null, "Stop", stop).build())
                 .build();
     }

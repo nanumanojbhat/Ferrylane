@@ -97,7 +97,7 @@ public final class Server implements Closeable {
         ScheduledFuture<?> deadline = null, watch = null;
         try {
             if (pending.merge(peer, 1, Integer::sum) > MAX_PENDING) return;
-            deadline = timer.schedule(() -> quietly(s), 20, TimeUnit.SECONDS);
+            deadline = timer.schedule(() -> new Thread(() -> quietly(s), "ferrylane-deadline").start(), 20, TimeUnit.SECONDS);
             s.setSoTimeout(60_000);
             s.setTcpNoDelay(true);
             s.setSendBufferSize(1 << 20);
@@ -246,6 +246,7 @@ public final class Server implements Closeable {
         } else if (method.equals("POST") && path.equals("/text")) {
             text(h, in, out);
         } else {
+            if (method.equals("POST")) discard(in, length(h));
             error(out, "404 Not Found");
         }
     }
@@ -440,7 +441,9 @@ public final class Server implements Closeable {
         if (length < 0) { error(out, "411 Length Required"); return; }
         String name = "file";
         for (String kv : query.split("&")) {
-            if (kv.startsWith("name=")) name = URLDecoder.decode(kv.substring(5), "UTF-8");
+            if (kv.startsWith("name=")) {
+                try { name = URLDecoder.decode(kv.substring(5), "UTF-8"); } catch (IllegalArgumentException bad) { name = "file"; }
+            }
         }
         name = Names.safe(name);
         String mime = h.getOrDefault("content-type", "application/octet-stream");
@@ -452,9 +455,15 @@ public final class Server implements Closeable {
             target = sink.create(name, mime);
             try (OutputStream file = target.stream()) {
                 byte[] buf = new byte[BUF];
+                long win = System.nanoTime(), winGot = 0;
                 while (left > 0) {
                     int n = in.read(buf, 0, (int) Math.min(buf.length, left));
                     if (n < 0) throw new IOException("upload cut off");
+                    winGot += n;
+                    if (System.nanoTime() - win > 30_000_000_000L) {
+                        if (winGot < 30_000) throw new IOException("upload too slow");
+                        win = System.nanoTime(); winGot = 0;
+                    }
                     left -= n;
                     file.write(buf, 0, n);
                     hub.received.addAndGet(n);
@@ -493,7 +502,9 @@ public final class Server implements Closeable {
         }
         ByteArrayOutputStream body = new ByteArrayOutputStream();
         byte[] buf = new byte[8192];
+        long stop = System.nanoTime() + 20_000_000_000L;
         while (body.size() < length) {
+            if (System.nanoTime() > stop) throw new IOException("slow body");
             int n = in.read(buf, 0, (int) Math.min(buf.length, length - body.size()));
             if (n < 0) throw new IOException("cut off");
             body.write(buf, 0, n);

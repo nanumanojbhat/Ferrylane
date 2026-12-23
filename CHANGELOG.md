@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.9
+
+- Fixed: a guest could hold the phone's server busy by sending a request very slowly. Slow uploads and messages are now cut off
+- Fixed: a bad file name in an upload no longer drops the connection
+- Fixed: Save to Photos on the iPhone cancels leftover downloads when a fast download fails, and no longer repeats the speed check
+- The iPhone page backs off when the phone is unreachable and announces notices to VoiceOver
+- Stop sharing asks first while a transfer is running
+- Room switch, Wi-Fi lost notice and QR descriptions now stay correct
+- Permission denied now offers a button to open settings
+- Hotspot: handles WPA3, times out after 25 seconds with a clear message, shows the second code after 20 seconds if the join is not detected
+- The sharing notification appears at once
+
 ## 2.8
 
 - Fixed: "Show the first code again" no longer jumps back to step 2 on its own

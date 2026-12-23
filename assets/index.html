@@ -234,7 +234,7 @@ body.locked .toasts{bottom:calc(96px + env(safe-area-inset-bottom))}
   </details>
 </main>
 </div>
-<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="toasts" id="toasts" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script>
 'use strict';
@@ -382,7 +382,7 @@ async function save(r) {
     watch();
     let parts = [], res = null;
     if (r.f.size >= LANE_MIN) {
-      try { parts = await lanes(r, ctl.signal, watch); } catch (e) { parts = []; if (ctl.signal.aborted) throw e; }
+      try { parts = await lanes(r, ctl.signal, watch); } catch (e) { parts = []; r.part = 0; if (ctl.signal.aborted) throw e; }
     }
     if (!parts.length) res = await fetch(r.url + '?dl=1', { signal: ctl.signal });
     if (res && !res.ok) throw new Error(res.status);
@@ -398,6 +398,7 @@ async function save(r) {
       }
     } else parts = [await res.blob()];
     const file = new File(parts, base(r.f.name), { type: r.f.mime });
+    parts = null;
     if (r.f.size >= 0 && file.size !== r.f.size) throw new Error('cut off');
     if (!navigator.canShare({ files: [file] })) throw new Error('cannot share');
     r.blob = file; r.share = 'ready'; toast('Ready. Tap again to save.');
@@ -867,13 +868,15 @@ $('#viewer').addEventListener('touchend', e => {
 
 let last = '', timer = 0, polling = false, failures = 0, expired = false;
 const LANE_MIN = 8 << 20, LANES = 4;
-async function lanes(r, signal, watch) {
+async function lanes(r, outer, watch) {
+  const own = new AbortController(), signal = own.signal;
+  outer.addEventListener('abort', () => own.abort(), { once: true });
   const size = r.f.size, step = Math.ceil(size / LANES), got = new Array(LANES).fill(0), out = new Array(LANES);
   await Promise.all(Array.from({ length: LANES }, async (_, i) => {
     const from = i * step, to = Math.min(size, from + step) - 1;
     if (from > to) { out[i] = []; return; }
     const res = await fetch(r.url + '?dl=1', { signal, headers: { Range: 'bytes=' + from + '-' + to } });
-    if (res.status !== 206) throw new Error('no ranges');
+    if (res.status !== 206) { if (res.body) res.body.cancel(); throw new Error('no ranges'); }
     const reader = res.body.getReader(), mine = [];
     for (;;) {
       const { done, value } = await reader.read();
@@ -884,7 +887,7 @@ async function lanes(r, signal, watch) {
     }
     if (got[i] !== to - from + 1) throw new Error('short lane');
     out[i] = mine;
-  }));
+  })).catch(e => { own.abort(); throw e; });
   return out.flat();
 }
 
@@ -893,13 +896,17 @@ async function linkCheck() {
   if (linkChecked) return; linkChecked = true;
   try {
     const t0 = performance.now();
-    const res = await fetch('speed?bytes=4194304', { cache: 'no-store' });
+    const ctl = new AbortController(), lim = setTimeout(() => ctl.abort(), 10000);
+    const res = await fetch('speed?bytes=4194304', { cache: 'no-store', signal: ctl.signal });
+    if (!res.ok) { clearTimeout(lim); return; }
     const n = (await res.arrayBuffer()).byteLength;
+    clearTimeout(lim);
+    if (n < 1e6) return;
     const mbit = Math.round(n * 8 / 1e6 / Math.max(0.05, (performance.now() - t0) / 1000));
     $('#statustext').dataset.link = mbit;
     $('#statustext').textContent = 'Connected · ' + mbit + ' Mbit/s';
     if (mbit < 40) toast('Slow link. Move closer to the router, or try the phone\u2019s hotspot instead.');
-  } catch (e) { linkChecked = false; }
+  } catch (e) {}
 }
 function setStatus(cls, text) {
   $('#status').className = 'status ' + cls;
@@ -943,7 +950,7 @@ async function poll() {
     else if (failures >= 2) { setStatus('off', 'Disconnected'); $('#banner').hidden = false; document.body.classList.add('offline'); }
   } finally {
     clearTimeout(limit); polling = false;
-    if (!expired) timer = setTimeout(poll, 3000);
+    if (!expired) timer = setTimeout(poll, failures < 2 ? 3000 : Math.min(15000, 3000 * 2 ** (failures - 1)));
   }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { poll(); keepAwake(); } });
